@@ -1,0 +1,5 @@
+id,t,x,y,z,sog,cog,action,comment
+1,0,607.9,572.6,0,0.2891,0,,
+2,0,865.5,771.7,0,0.3855,0,fishing(10|16.2|0.04819),soak plan fix: fishing step 25 -> 16.2 to stay on water
+3,0,545,921.3,0,0.2891,0,anchor(1.5),
+3,0,841.3,361,0,0.2891,0,fishing(10|13.2|0.04819),soak plan fix: fishing step 25 -> 13.2 to stay on water
