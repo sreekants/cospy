@@ -16,6 +16,7 @@ STEPS	= {
 	'tss_avoidance'			: (VesselManeuvers.tss_avoidance,		'ops',		None),
 	'stop_for_safety'		: (VesselManeuvers.stop_for_safety,		'ops',		None),
 	'overtaking_distance'	: (VesselManeuvers.overtaking_distance,	'ops',		None),
+	'collision_avoidance.spmpc'	: (VesselManeuvers.collision_avoidance_spmpc,	'ops',	None),
 	'apply_momentum'		: (VesselManeuvers.apply_momentum,		'ops',		None),
 	'crossing_slowdown'		: (VesselManeuvers.crossing_slowdown,	'ops',		None),
 	'fishing_slowdown'		: (VesselManeuvers.fishing_slowdown,	'ops',		FishingVessel),
@@ -39,13 +40,14 @@ class VesselPipeline:
 		return
 
 	@staticmethod
-	def configure(ctxt, b, pipeline, source:str):
+	def configure(ctxt, b, pipeline, source:str, model=None):
 		""" Sets a planned behaviour's step lists from a ship model's pipeline section
 		Arguments
 			ctxt -- Simulation context
 			b -- Motion behaviour; only a PlannedVesselBehavior is configured
 			pipeline -- The model's pipeline section, {list: [step names]}
 			source -- Ship model file, for errors
+			model -- Ship model (VesselModel), for steps that need one of its sections
 		"""
 		if not isinstance( b, PlannedVesselBehavior ):
 			return
@@ -60,6 +62,9 @@ class VesselPipeline:
 
 		for name in LISTS:
 			setattr( b, name, VesselPipeline.steps( b, name, pipeline.get(name) or [], source ) )
+
+		if ('collision_avoidance.spmpc' in (pipeline.get('ops') or [])) and (getattr(model, 'colav', None) is None):
+			raise ValueError( f'{source}: step \'collision_avoidance.spmpc\' needs a colav section in the ship model' )
 
 		if any( step in SIGNALS for step in (pipeline.get('syncops') or []) ):
 			VesselSignals.configure( ctxt )

@@ -68,7 +68,8 @@ class NamespaceTestCase(unittest.TestCase):
 		self.assertEqual( rule.received, ['vessel.approach'] )
 		self.assertEqual( examiner.received, [] )
 
-	def test_situations_are_addressed_to_rules_and_practice_faculties_not_examiners(self):
+	def test_situations_skip_examiners(self):
+		# Situations reach the rules and the practice faculties, never the examiners
 		mq, rule, examiner, faculty	= self.queue()
 		for topic in MaritimeSituation.REGULATION_TOPICS:
 			mq.push( topic, 'vessel.crossing', None, None, 8 )
@@ -249,7 +250,8 @@ class DeliveryTestCase(unittest.TestCase):
 		f.evaluate( ctxt, rule_ctxt )
 		self.assertEqual( len(ctxt.ipc.posts), 2 )
 
-	def test_subjects_faculty_posts_each_subject_alone_and_ignores_encounters(self):
+	def test_subjects_faculty_posts_subjects_alone(self):
+		# A subjects faculty posts each subject alone and ignores encounters
 		ctxt		= Ctxt()
 		ctxt.ipc	= Posts()
 		f			= faculty( 'GROUNDING', 'subjects' )

@@ -68,7 +68,7 @@ class PathMotionBehavior(MotionBehavior):
 			z		= float(waypoint[4])
 
 			# Velocity
-			dx, dy	= scales.transpose( (float(waypoint[5]), float(waypoint[6])) )
+			dx, dy	= scales.velocity( (float(waypoint[5]), float(waypoint[6])) )
 			dz		= float(waypoint[7])
 
 			# Accelearation

@@ -108,10 +108,9 @@ class ExtremeWeatherExaminer(ZoneAware, NavigationExaminer):
 		if len( evidence ) == 0:
 			return
 
-		self.engine.setEvidence( evidence )
-		self.engine.makeInference()
+		self.engine.infer( evidence )
 
-		capsize		= float( self.engine.posterior('capsize')[{'capsize': 'yes'}] )
+		capsize		= self.engine.posterior( 'capsize' )['yes']
 
 		self.report( ctxt, vessel, evidence, capsize, raw )
 		return

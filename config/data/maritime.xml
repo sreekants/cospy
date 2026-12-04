@@ -12797,7 +12797,7 @@
 <Measure> <Name>Increment</Name>
  <Type>float</Type>
  <Display>Increment</Display>
- <Description>Survival-weighted amount added to the running total</Description>
+ <Description>Amount added to the running total - Rr times the exposure share - with no survival weighting</Description>
  <FieldName>increment</FieldName>
  <Unit>USD</Unit>
 </Measure>
@@ -12810,9 +12810,16 @@
 </Measure>
 <Measure> <Name>Cumulative</Name>
  <Type>float</Type>
- <Display>Path risk</Display>
- <Description>Survival-weighted path risk of the vessel in the run (Appendix F) - not Cr which is the sum of Rr</Description>
+ <Display>Cumulative risk</Display>
+ <Description>Cumulative risk of the vessel in the run - the sum of its increments with no survival weighting</Description>
  <FieldName>cumulative</FieldName>
+ <Unit>USD</Unit>
+</Measure>
+<Measure> <Name>CumulativeSurvival</Name>
+ <Type>float</Type>
+ <Display>Path risk (survival-weighted)</Display>
+ <Description>Survival-weighted path risk (Appendix F) - each increment times Survival - kept for comparison</Description>
+ <FieldName>cumulative_survival</FieldName>
  <Unit>USD</Unit>
 </Measure>
 <Measure> <Name>Matrix</Name>

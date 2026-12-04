@@ -1,93 +1,54 @@
 <?xml version='1.0' encoding='utf-8'?>
 <smile version="1.0" id="ASV risk model (Kristensen et al. 2025, Fig. 2)">
-
   <nodes>
-    <cpt id="comms_system_failure">
+    <cpt id="target_on_collision">
       <state id="yes" />
       <state id="no" />
-      <probabilities>5e-05 0.99995</probabilities>
-    </cpt>
-    <cpt id="target_vessel_fails">
-      <state id="yes" />
-      <state id="no" />
-      <probabilities>6e-05 0.99994</probabilities>
-    </cpt>
-    <cpt id="autonomous_control_failure">
-      <state id="yes" />
-      <state id="no" />
-      <probabilities>4e-07 1</probabilities>
-    </cpt>
-    <cpt id="manual_control_failure">
-      <state id="yes" />
-      <state id="no" />
-      <probabilities>0.000274 0.999726</probabilities>
-    </cpt>
-    <cpt id="own_vessel_fails">
-      <state id="yes" />
-      <state id="no" />
-      <parents>manual_control_failure autonomous_control_failure</parents>
-      <probabilities>0.9 0.1 0.455 0.545 0.455 0.545 0.01 0.99</probabilities>
-    </cpt>
-    <cpt id="depth">
-      <state id="critical" />
-      <state id="noncritical" />
       <probabilities>0.5 0.5</probabilities>
     </cpt>
-    <cpt id="distance_to_shore">
+    <cpt id="vessel_on_grounding">
+      <state id="yes" />
+      <state id="no" />
+      <probabilities>0.5 0.5</probabilities>
+    </cpt>
+    <cpt id="size_other_vessel">
+      <state id="small" />
+      <state id="large" />
+      <probabilities>0.5 0.5</probabilities>
+    </cpt>
+    <cpt id="humans_present">
+      <state id="many" />
+      <state id="limited" />
+      <probabilities>0.5 0.5</probabilities>
+    </cpt>
+    <cpt id="humans_exposed">
+      <state id="yes" />
+      <state id="no" />
+      <parents>size_other_vessel humans_present target_on_collision</parents>
+      <probabilities>0.455 0.545 0.0 1.0 0.01 0.99 0.0 1.0 0.9 0.1 0.0 1.0 0.455 0.545 0.0 1.0</probabilities>
+    </cpt>
+    <cpt id="auv_asv_distance">
       <state id="state_1" />
       <state id="state_2" />
       <state id="state_3" />
       <state id="state_4" />
       <state id="state_5" />
-      <state id="state_6" />
-      <state id="state_7" />
-      <state id="state_8" />
-      <state id="state_9" />
-      <state id="state_10" />
-      <probabilities>0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1</probabilities>
-    </cpt>
-    <cpt id="waterway_properties">
-      <state id="critical" />
-      <state id="noncritical" />
-      <parents>distance_to_shore depth</parents>
-      <probabilities>0.9 0.1 0.475 0.525 0.46 0.54 0.455 0.545 0.454 0.546 0.452 0.548 0.4515 0.5485 0.45125 0.54875 0.45075 0.54925 0.4505 0.5495 0.455 0.545 0.03 0.97 0.015 0.985 0.01 0.99 0.009 0.991 0.007 0.993 0.0065 0.9935 0.00625 0.99375 0.00575 0.99425 0.0055 0.9945</probabilities>
-    </cpt>
-    <cpt id="wave_height">
-      <state id="critical" />
-      <state id="noncritical" />
-      <probabilities>0.5 0.5</probabilities>
-    </cpt>
-    <cpt id="wind_speed">
-      <state id="critical" />
-      <state id="noncritical" />
-      <probabilities>0.5 0.5</probabilities>
-    </cpt>
-    <cpt id="environmental">
-      <state id="critical" />
-      <state id="noncritical" />
-      <parents>wind_speed wave_height</parents>
-      <probabilities>0.9 0.1 0.455 0.545 0.455 0.545 0.01 0.99</probabilities>
-    </cpt>
-    <cpt id="fail_recover_grounding">
-      <state id="yes" />
-      <state id="no" />
-      <parents>environmental own_vessel_fails waterway_properties</parents>
-      <probabilities>0.857143 0.142857 0.828571 0.171429 0.475714 0.524286 0.447143 0.552857 0.475714 0.524286 0.447143 0.552857 0.0942857 0.905714 0.0657143 0.934286</probabilities>
-    </cpt>
-    <cpt id="dcpa">
-      <state id="state_1" />
-      <state id="state_2" />
-      <state id="state_3" />
-      <state id="state_4" />
-      <state id="state_5" />
-      <state id="state_6" />
-      <state id="state_7" />
-      <state id="state_8" />
-      <state id="state_9" />
-      <state id="state_10" />
-      <probabilities>0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1</probabilities>
+      <probabilities>0.2 0.2 0.2 0.2 0.2</probabilities>
     </cpt>
     <cpt id="tcpa">
+      <state id="state_1" />
+      <state id="state_2" />
+      <state id="state_3" />
+      <state id="state_4" />
+      <state id="state_5" />
+      <state id="state_6" />
+      <state id="state_7" />
+      <state id="state_8" />
+      <state id="state_9" />
+      <state id="state_10" />
+      <probabilities>0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1</probabilities>
+    </cpt>
+    <cpt id="dcpa">
       <state id="state_1" />
       <state id="state_2" />
       <state id="state_3" />
@@ -104,194 +65,260 @@
       <state id="critical" />
       <state id="noncritical" />
       <parents>dcpa tcpa</parents>
-      <probabilities>0.9999 0.0001 0.9995 0.0005 0.999 0.001 0.99 0.01 0.8 0.2 0.6 0.4 0.4 0.6 0.2 0.8 0.1 0.9 0.05 0.95 0.9995 0.0005 0.999 0.001 0.99 0.01 0.8 0.2 0.75 0.25 0.55 0.45 0.3 0.7 0.15 0.85 0.08 0.92 0.03 0.97 0.999 0.001 0.995 0.005 0.95 0.05 0.75 0.25 0.7 0.3 0.5 0.5 0.2 0.8 0.1 0.9 0.05 0.95 0.02 0.98 0.995 0.005 0.99 0.01 0.9 0.1 0.7 0.3 0.65 0.35 0.4 0.6 0.15 0.85 0.08 0.92 0.03 0.97 0.01 0.99 0.99 0.01 0.95 0.05 0.85 0.15 0.65 0.35 0.6 0.4 0.3 0.7 0.1 0.9 0.05 0.95 0.02 0.98 0.005 0.995 0.95 0.05 0.9 0.1 0.8 0.2 0.6 0.4 0.55 0.45 0.2 0.8 0.08 0.92 0.03 0.97 0.01 0.99 0.0025 0.9975 0.9 0.1 0.8 0.2 0.7 0.3 0.55 0.45 0.5 0.5 0.15 0.85 0.05 0.95 0.02 0.98 0.005 0.995 0.0001 0.9999 0.8 0.2 0.7 0.3 0.6 0.4 0.5 0.5 0.4 0.6 0.1 0.9 0.03 0.97 0.01 0.99 0.0025 0.9975 5e-05 0.99995 0.7 0.3 0.6 0.4 0.5 0.5 0.4 0.6 0.3 0.7 0.08 0.92 0.02 0.98 0.005 0.995 0.0001 0.9999 2e-05 0.99998 0.6 0.4 0.5 0.5 0.4 0.6 0.3 0.7 0.2 0.8 0.08 0.92 0.01 0.99 0.0025 0.9975 5e-05 0.99995 1e-05 0.99999</probabilities>
+      <probabilities>0.9999 0.0001 0.9995 0.0005 0.999 0.001 0.995 0.005 0.99 0.01 0.95 0.05 0.9 0.1 0.8 0.2 0.7 0.3 0.6 0.4 0.9995 0.0005 0.999 0.001 0.995 0.005 0.99 0.01 0.95 0.05 0.9 0.1 0.8 0.2 0.7 0.3 0.6 0.4 0.5 0.5 0.999 0.001 0.99 0.01 0.95 0.05 0.9 0.1 0.85 0.15 0.8 0.2 0.7 0.3 0.6 0.4 0.5 0.5 0.4 0.6 0.99 0.01 0.8 0.2 0.75 0.25 0.7 0.3 0.65 0.35 0.6 0.4 0.55 0.45 0.5 0.5 0.4 0.6 0.3 0.7 0.8 0.2 0.75 0.25 0.7 0.3 0.65 0.35 0.6 0.4 0.55 0.45 0.5 0.5 0.4 0.6 0.3 0.7 0.2 0.8 0.6 0.4 0.55 0.45 0.5 0.5 0.4 0.6 0.3 0.7 0.2 0.8 0.15 0.85 0.1 0.9 0.08 0.92 0.08 0.92 0.4 0.6 0.3 0.7 0.2 0.8 0.15 0.85 0.1 0.9 0.08 0.92 0.05 0.95 0.03 0.97 0.02 0.98 0.01 0.99 0.2 0.8 0.15 0.85 0.1 0.9 0.08 0.92 0.05 0.95 0.03 0.97 0.02 0.98 0.01 0.99 0.005 0.995 0.0025 0.9975 0.1 0.9 0.08 0.92 0.05 0.95 0.03 0.97 0.02 0.98 0.01 0.99 0.005 0.995 0.0025 0.9975 0.0001 0.9999 5e-05 0.99995 0.05 0.95 0.03 0.97 0.02 0.98 0.01 0.99 0.005 0.995 0.0025 0.9975 0.0001 0.9999 5e-05 0.99995 2e-05 0.99998 1e-05 0.99999</probabilities>
     </cpt>
-    <cpt id="fail_recover_collision">
-      <state id="yes" />
-      <state id="no" />
-      <parents>collision_encounter target_vessel_fails environmental own_vessel_fails</parents>
-      <probabilities>0.87 0.13 0.603 0.397 0.603 0.397 0.336 0.664 0.85 0.15 0.8286 0.1714 0.0583 0.9417 0.316 0.684 0.603 0.397 0.336 0.664 0.336 0.664 0.069 0.931 0.583 0.417 0.316 0.684 0.316 0.684 0.049 0.951</probabilities>
+    <cpt id="wind_speed">
+      <state id="critical" />
+      <state id="noncritical" />
+      <probabilities>0.5 0.5</probabilities>
     </cpt>
-    <cpt id="auv_asv_distance">
+    <cpt id="wave_height">
+      <state id="critical" />
+      <state id="noncritical" />
+      <probabilities>0.5 0.5</probabilities>
+    </cpt>
+    <cpt id="environmental">
+      <state id="critical" />
+      <state id="noncritical" />
+      <parents>wind_speed wave_height</parents>
+      <probabilities>0.9 0.1 0.455 0.545 0.455 0.545 0.01 0.99</probabilities>
+    </cpt>
+    <cpt id="distance_to_shore">
       <state id="state_1" />
       <state id="state_2" />
       <state id="state_3" />
       <state id="state_4" />
       <state id="state_5" />
-      <probabilities>0.2 0.2 0.2 0.2 0.2</probabilities>
+      <state id="state_6" />
+      <state id="state_7" />
+      <state id="state_8" />
+      <state id="state_9" />
+      <state id="state_10" />
+      <probabilities>0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1</probabilities>
     </cpt>
-    <cpt id="loss_of_comms">
+    <cpt id="depth">
+      <state id="critical" />
+      <state id="noncritical" />
+      <probabilities>0.5 0.5</probabilities>
+    </cpt>
+    <cpt id="waterway_properties">
+      <state id="critical" />
+      <state id="noncritical" />
+      <parents>distance_to_shore depth</parents>
+      <probabilities>0.9 0.1 0.455 0.545 0.475 0.525 0.03 0.97 0.46 0.54 0.015 0.985 0.455 0.545 0.01 0.99 0.454 0.546 0.009 0.991 0.452 0.548 0.007 0.993 0.4515 0.5485 0.0065 0.9935 0.45125 0.54875 0.00625 0.99375 0.45075 0.54925 0.00575 0.99425 0.4505 0.5495 0.0055 0.9945</probabilities>
+    </cpt>
+    <cpt id="manual_control_failure">
       <state id="yes" />
       <state id="no" />
-      <parents>auv_asv_distance comms_system_failure</parents>
-      <probabilities>1 0 1 0 1 0 1 0 1 0 0.01 0.99 0.02 0.98 0.03 0.97 0.04 0.96 0.9 0.1</probabilities>
+      <probabilities>0.000274 0.999726</probabilities>
     </cpt>
-    <cpt id="damage_auv">
-      <state id="major" />
-      <state id="minor" />
-      <state id="none" />
-      <parents>loss_of_comms</parents>
-      <probabilities>0.01 0.09 0.9 0 0 1</probabilities>
-    </cpt>
-    <cpt id="humans_present">
-      <state id="many" />
-      <state id="limited" />
-      <probabilities>0.5 0.5</probabilities>
-    </cpt>
-    <cpt id="size_other_vessel">
-      <state id="small" />
-      <state id="large" />
-      <probabilities>0.5 0.5</probabilities>
-    </cpt>
-    <cpt id="vessel_on_grounding">
+    <cpt id="autonomous_control_failure">
       <state id="yes" />
       <state id="no" />
-      <probabilities>0.5 0.5</probabilities>
+      <probabilities>4e-07 0.9999996</probabilities>
+    </cpt>
+    <cpt id="own_vessel_fails">
+      <state id="yes" />
+      <state id="no" />
+      <parents>manual_control_failure autonomous_control_failure</parents>
+      <probabilities>0.9 0.1 0.455 0.545 0.455 0.545 0.01 0.99</probabilities>
+    </cpt>
+    <cpt id="fail_recover_grounding">
+      <state id="yes" />
+      <state id="no" />
+      <parents>environmental own_vessel_fails waterway_properties</parents>
+      <probabilities>0.857142857 0.142857143 0.475714286 0.524285714 0.475714286 0.524285714 0.094285714 0.905714286 0.828571429 0.171428571 0.447142857 0.552857143 0.447142857 0.552857143 0.065714286 0.934285714</probabilities>
     </cpt>
     <cpt id="grounding">
       <state id="yes" />
       <state id="no" />
       <parents>vessel_on_grounding fail_recover_grounding</parents>
-      <probabilities>0.9 0.1 0.455 0.545 0.01 0.99 0 1</probabilities>
+      <probabilities>0.9 0.1 0.01 0.99 0.455 0.545 0.0 1.0</probabilities>
     </cpt>
-    <cpt id="target_on_collision">
+    <cpt id="target_vessel_fails">
       <state id="yes" />
       <state id="no" />
-      <probabilities>0.5 0.5</probabilities>
+      <probabilities>6e-05 0.99994</probabilities>
+    </cpt>
+    <cpt id="fail_recover_collision">
+      <state id="yes" />
+      <state id="no" />
+      <parents>collision_encounter target_vessel_fails environmental own_vessel_fails</parents>
+      <probabilities>0.87 0.13 0.603 0.397 0.85 0.15 0.583 0.417 0.603 0.397 0.336 0.664 0.0583 0.9417 0.316 0.684 0.603 0.397 0.336 0.664 0.8286 0.1714 0.316 0.684 0.336 0.664 0.069 0.931 0.316 0.684 0.049 0.951</probabilities>
     </cpt>
     <cpt id="collision">
       <state id="yes" />
       <state id="no" />
       <parents>target_on_collision fail_recover_collision</parents>
-      <probabilities>0.9 0.1 0 1 0.01 0.99 0 1</probabilities>
+      <probabilities>0.9 0.1 0.01 0.99 0.0 1.0 0.0 1.0</probabilities>
     </cpt>
-    <cpt id="damage_asv">
-      <state id="major" />
-      <state id="minor" />
+    <cpt id="harm_to_humans">
+      <state id="fatality" />
       <state id="none" />
-      <parents>collision grounding</parents>
-      <probabilities>0.9 0.1 0 0.4505 0.5495 0 0.4505 0.5495 0 0 0 1</probabilities>
+      <parents>collision humans_exposed</parents>
+      <probabilities>0.1 0.9 0.0 1.0 0.0 1.0 0.0 1.0</probabilities>
     </cpt>
     <cpt id="damage_other_vessel">
       <state id="major" />
       <state id="minor" />
       <state id="none" />
       <parents>collision</parents>
-      <probabilities>0.9 0.1 0 0 0 1</probabilities>
+      <probabilities>0.9 0.1 0.0 0.0 0.0 1.0</probabilities>
+    </cpt>
+    <cpt id="damage_asv">
+      <state id="major" />
+      <state id="minor" />
+      <state id="none" />
+      <parents>collision grounding</parents>
+      <probabilities>0.9 0.1 0.0 0.4505 0.5495 0.0 0.4505 0.5495 0.0 0.0 0.0 1.0</probabilities>
+    </cpt>
+    <cpt id="comms_system_failure">
+      <state id="yes" />
+      <state id="no" />
+      <probabilities>5e-05 0.99995</probabilities>
+    </cpt>
+    <cpt id="loss_of_comms">
+      <state id="yes" />
+      <state id="no" />
+      <parents>auv_asv_distance comms_system_failure</parents>
+      <probabilities>1.0 0.0 0.01 0.99 1.0 0.0 0.02 0.98 1.0 0.0 0.03 0.97 1.0 0.0 0.04 0.96 1.0 0.0 0.9 0.1</probabilities>
     </cpt>
     <cpt id="mission_failure">
       <state id="yes" />
       <state id="no" />
       <parents>collision grounding loss_of_comms</parents>
-      <probabilities>1 0 1 0 1 0 1 0 1 0 1 0 1 0 0 1</probabilities>
+      <probabilities>1.0 0.0 1.0 0.0 1.0 0.0 1.0 0.0 1.0 0.0 1.0 0.0 1.0 0.0 0.0 1.0</probabilities>
     </cpt>
-    <cpt id="humans_exposed">
-      <state id="yes" />
-      <state id="no" />
-      <parents>size_other_vessel humans_present target_on_collision</parents>
-      <probabilities>0.455 0.545 0.9 0.1 0.01 0.99 0.455 0.545 0 1 0 1 0 1 0 1</probabilities>
-    </cpt>
-    <cpt id="harm_to_humans">
-      <state id="fatality" />
+    <cpt id="damage_auv">
+      <state id="major" />
+      <state id="minor" />
       <state id="none" />
-      <parents>collision humans_exposed</parents>
-      <probabilities>0.1 0.9 0 1 0 1 0 1</probabilities>
+      <parents>loss_of_comms</parents>
+      <probabilities>0.01 0.09 0.9 0.0 0.0 1.0</probabilities>
     </cpt>
   </nodes>
-
   <extensions>
-    <genie version="1.0" app="aGrUM 3.1.1" name="ASV risk model (Kristensen et al. 2025, Fig. 2)">
-      <node id="comms_system_failure">
-        <name>comms_system_failure</name>
-      <interior color="c0c0c0" /></node>
-      <node id="target_vessel_fails">
-        <name>target_vessel_fails</name>
-      <interior color="c0c0c0" /></node>
-      <node id="autonomous_control_failure">
-        <name>autonomous_control_failure</name>
-      <interior color="c0c0c0" /></node>
-      <node id="manual_control_failure">
-        <name>manual_control_failure</name>
-      <interior color="c0c0c0" /></node>
-      <node id="own_vessel_fails">
-        <name>own_vessel_fails</name>
-      <interior color="99ccff" /></node>
-      <node id="depth">
-        <name>depth</name>
-      <interior color="99ccff" /></node>
-      <node id="distance_to_shore">
-        <name>distance_to_shore</name>
-      <interior color="99ccff" /></node>
-      <node id="waterway_properties">
-        <name>waterway_properties</name>
-      <interior color="99ccff" /></node>
-      <node id="wave_height">
-        <name>wave_height</name>
-      <interior color="99ccff" /></node>
-      <node id="wind_speed">
-        <name>wind_speed</name>
-      <interior color="99ccff" /></node>
-      <node id="environmental">
-        <name>environmental</name>
-      <interior color="99ccff" /></node>
-      <node id="fail_recover_grounding">
-        <name>fail_recover_grounding</name>
-      <interior color="99ccff" /></node>
-      <node id="dcpa">
-        <name>dcpa</name>
-      <interior color="99ccff" /></node>
-      <node id="tcpa">
-        <name>tcpa</name>
-      <interior color="99ccff" /></node>
-      <node id="collision_encounter">
-        <name>collision_encounter</name>
-      <interior color="99ccff" /></node>
-      <node id="fail_recover_collision">
-        <name>fail_recover_collision</name>
-      <interior color="99ccff" /></node>
-      <node id="auv_asv_distance">
-        <name>auv_asv_distance</name>
-      <interior color="99ccff" /></node>
-      <node id="loss_of_comms">
-        <name>loss_of_comms</name>
-      <interior color="e0ffff" /></node>
-      <node id="damage_auv">
-        <name>damage_auv</name>
-      <interior color="ff8000" /></node>
-      <node id="humans_present">
-        <name>humans_present</name>
-      <interior color="99ccff" /></node>
-      <node id="size_other_vessel">
-        <name>size_other_vessel</name>
-      <interior color="99ccff" /></node>
-      <node id="vessel_on_grounding">
-        <name>vessel_on_grounding</name>
-      <interior color="99ccff" /></node>
-      <node id="grounding">
-        <name>grounding</name>
-      <interior color="e0ffff" /></node>
+    <genie version="1.0" app="COS" name="ASV risk model (Kristensen et al. 2025, Fig. 2)">
       <node id="target_on_collision">
         <name>target_on_collision</name>
-      <interior color="99ccff" /></node>
-      <node id="collision">
-        <name>collision</name>
-      <interior color="e0ffff" /></node>
-      <node id="damage_asv">
-        <name>damage_asv</name>
-      <interior color="ff8000" /></node>
-      <node id="damage_other_vessel">
-        <name>damage_other_vessel</name>
-      <interior color="ff8000" /></node>
-      <node id="mission_failure">
-        <name>mission_failure</name>
-      <interior color="ff8000" /></node>
+        <interior color="99ccff" />
+      </node>
+      <node id="vessel_on_grounding">
+        <name>vessel_on_grounding</name>
+        <interior color="99ccff" />
+      </node>
+      <node id="size_other_vessel">
+        <name>size_other_vessel</name>
+        <interior color="99ccff" />
+      </node>
+      <node id="humans_present">
+        <name>humans_present</name>
+        <interior color="99ccff" />
+      </node>
       <node id="humans_exposed">
         <name>humans_exposed</name>
-      <interior color="99ccff" /></node>
+        <interior color="99ccff" />
+      </node>
+      <node id="auv_asv_distance">
+        <name>auv_asv_distance</name>
+        <interior color="99ccff" />
+      </node>
+      <node id="tcpa">
+        <name>tcpa</name>
+        <interior color="99ccff" />
+      </node>
+      <node id="dcpa">
+        <name>dcpa</name>
+        <interior color="99ccff" />
+      </node>
+      <node id="collision_encounter">
+        <name>collision_encounter</name>
+        <interior color="99ccff" />
+      </node>
+      <node id="wind_speed">
+        <name>wind_speed</name>
+        <interior color="99ccff" />
+      </node>
+      <node id="wave_height">
+        <name>wave_height</name>
+        <interior color="99ccff" />
+      </node>
+      <node id="environmental">
+        <name>environmental</name>
+        <interior color="99ccff" />
+      </node>
+      <node id="distance_to_shore">
+        <name>distance_to_shore</name>
+        <interior color="99ccff" />
+      </node>
+      <node id="depth">
+        <name>depth</name>
+        <interior color="99ccff" />
+      </node>
+      <node id="waterway_properties">
+        <name>waterway_properties</name>
+        <interior color="99ccff" />
+      </node>
+      <node id="manual_control_failure">
+        <name>manual_control_failure</name>
+        <interior color="c0c0c0" />
+      </node>
+      <node id="autonomous_control_failure">
+        <name>autonomous_control_failure</name>
+        <interior color="c0c0c0" />
+      </node>
+      <node id="own_vessel_fails">
+        <name>own_vessel_fails</name>
+        <interior color="99ccff" />
+      </node>
+      <node id="fail_recover_grounding">
+        <name>fail_recover_grounding</name>
+        <interior color="99ccff" />
+      </node>
+      <node id="grounding">
+        <name>grounding</name>
+        <interior color="e0ffff" />
+      </node>
+      <node id="target_vessel_fails">
+        <name>target_vessel_fails</name>
+        <interior color="c0c0c0" />
+      </node>
+      <node id="fail_recover_collision">
+        <name>fail_recover_collision</name>
+        <interior color="99ccff" />
+      </node>
+      <node id="collision">
+        <name>collision</name>
+        <interior color="e0ffff" />
+      </node>
       <node id="harm_to_humans">
         <name>harm_to_humans</name>
-      <interior color="ff8000" /></node>
+        <interior color="ff8000" />
+      </node>
+      <node id="damage_other_vessel">
+        <name>damage_other_vessel</name>
+        <interior color="ff8000" />
+      </node>
+      <node id="damage_asv">
+        <name>damage_asv</name>
+        <interior color="ff8000" />
+      </node>
+      <node id="comms_system_failure">
+        <name>comms_system_failure</name>
+        <interior color="c0c0c0" />
+      </node>
+      <node id="loss_of_comms">
+        <name>loss_of_comms</name>
+        <interior color="e0ffff" />
+      </node>
+      <node id="mission_failure">
+        <name>mission_failure</name>
+        <interior color="ff8000" />
+      </node>
+      <node id="damage_auv">
+        <name>damage_auv</name>
+        <interior color="ff8000" />
+      </node>
     </genie>
   </extensions>
-
 </smile>

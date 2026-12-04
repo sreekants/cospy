@@ -8,7 +8,8 @@
 # a simulation. RiskAssessment.py supplies the plumbing; this file supplies the
 # probability and cost handling, which is where the subtle mistakes live.
 
-import pyagrum as gum
+from cos.math.risk.BayesianNetwork import BayesianNetwork
+from cos.math.risk.Inference import Inference
 
 HAZARDS = ('collision', 'grounding', 'loss_of_comms')
 
@@ -18,30 +19,21 @@ UNASSESSED = object()
 
 
 def make_engine(bn, hazards=HAZARDS):
-	""" Builds an inference engine that can answer both the marginals and the
-	joint over the hazardous events.
+	""" Builds an inference engine that answers the marginals and the joint over the hazardous events
 	Arguments
 		bn -- Bayesian network
 		hazards -- Names of the hazardous event nodes
-	Note
-		addAllTargets() must come first. Declaring a joint target switches
-		pyAgrum to optimized inference, which otherwise discards every marginal
-		that was not explicitly requested, and exposure() needs the consequence
-		node marginals.
 	"""
-	engine	= gum.LazyPropagation( bn )
-	engine.addAllTargets()
-	engine.addJointTarget( set(hazards) )
-	return engine
+	return Inference( bn, [hazards] )
 
 
 def load(path, hazards=HAZARDS):
 	""" Loads a network from disk and returns it with a ready inference engine
 	Arguments
-		path -- Path to the network (.xdsl, .bif, .net, ...)
+		path -- Path to the network (.xdsl)
 		hazards -- Names of the hazardous event nodes
 	"""
-	bn	= gum.loadBN( path )
+	bn	= BayesianNetwork.load( path )
 	return bn, make_engine( bn, hazards )
 
 
@@ -55,10 +47,10 @@ def individual_risk(engine):
 	Returns
 		The marginal, or 0.0 when the network has no such node
 	"""
-	if IR_NODE not in engine.BN().names():
+	if IR_NODE not in engine.bn.names():
 		return 0.0
 
-	return float( engine.posterior(IR_NODE)[{IR_NODE: IR_STATE}] )
+	return engine.posterior( IR_NODE )[IR_STATE]
 
 
 def hazard_probabilities(engine, hazards=HAZARDS):
@@ -76,10 +68,10 @@ def hazard_probabilities(engine, hazards=HAZARDS):
 		engine -- An engine built by make_engine(), already inferred
 		hazards -- Names of the hazardous event nodes
 	"""
-	marginals		= { h: float(engine.posterior(h)[{h: 'yes'}]) for h in hazards }
+	marginals		= { h: engine.posterior(h)['yes'] for h in hazards }
 
-	joint			= engine.jointPosterior( set(hazards) )
-	none			= float( joint[{ h: 'no' for h in hazards }] )
+	joint			= engine.joint( hazards )
+	none			= joint[{ h: 'no' for h in hazards }]
 
 	result			= dict( marginals )
 	result['any']	= 1.0 - none
@@ -181,8 +173,7 @@ class LossMatrix:
 			for node, states in self.cost.items():
 				if node not in names:
 					continue
-				variable	= bn.variable( node )
-				legal		= { variable.label(i) for i in range(variable.domainSize()) }
+				legal		= set( bn.states(node) )
 				bad			= sorted( set(states) - legal )
 				if bad:
 					problems.append( f'cost[{node}] names unknown states {bad}' )
@@ -203,7 +194,7 @@ class LossMatrix:
 
 		for node, costs in self.cost.items():
 			posterior	= engine.posterior( node )
-			expected	= sum( float(posterior[{node: s}]) * c for s, c in costs.items() )
+			expected	= sum( posterior[s] * c for s, c in costs.items() )
 			concern		= self.consequences.get( node, 'unclassified' )
 			result[concern]	= result.get( concern, 0.0 ) + expected
 

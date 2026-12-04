@@ -69,6 +69,16 @@ class EncounterTestCase(unittest.TestCase):
 		self.assertTrue( terms(Vessel('A', (0, -50), (5, 0)), target)('(OwnShip,TargetShip).AheadOfTarget') )
 		self.assertFalse( terms(Vessel('A', (0, 50), (5, 0)), target)('(OwnShip,TargetShip).AheadOfTarget') )
 
+	def test_a_stopped_target_keeps_its_last_course(self):
+		own, target	= Vessel( 'A', (0, 50), (5, 0) ), Vessel( 'B', (0, 0), (0, 0) )
+		ctxt, resolver	= Ctxt(), Resolver()
+		resolver.init( ctxt, '$(CONFIG)/legata.yaml' )
+		rule_ctxt	= RuleContext( ctxt, resolver, None, [own, target], None )
+		rule_ctxt.situation	= Situation( own, target )
+		rule_ctxt.situation.ts_course	= (0, -5)		# Northbound before it stopped
+		resolver.reset( ctxt, rule_ctxt )
+		self.assertFalse( resolver.resolve(rule_ctxt, '(OwnShip,TargetShip).AheadOfTarget') )
+
 
 if __name__ == '__main__':
 	unittest.main()

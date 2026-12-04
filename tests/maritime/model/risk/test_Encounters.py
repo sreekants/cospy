@@ -60,7 +60,7 @@ class Spatial:
 class Matrix:
 	""" Rl stand-in: loss proportional to each hazard's posterior """
 	def row(self, engine, zone):
-		return { h: 1.0e6 * float(engine.posterior(h)[{h: 'yes'}]) for h in RiskModel.HAZARDS }
+		return { h: 1.0e6 * engine.posterior(h)['yes'] for h in RiskModel.HAZARDS }
 	def matlab(self, engine, order):
 		return '[0];'
 

@@ -9,9 +9,12 @@ from tests.maritime.model.colreg.colreg_harness import Vessel, Situation, Type, 
 FOG, CLEAR	= 1.0, 10.0		# Visibility, nautical miles
 
 
-def vessel(velocity=(5.0, 0.0), signal=False, **kwargs):
+ONE, TWO, THREE	= 'Sound.Foghorn.Prolonged.1x', 'Sound.Foghorn.Prolonged.2x', 'Sound.Foghorn.Prolonged.Short.2x'
+
+
+def vessel(velocity=(5.0, 0.0), signal=None, **kwargs):
 	own	= Vessel( 'OS', (0.0, 0.0), velocity, **kwargs )
-	own.signal.set( 'Sound.Foghorn' ) if signal else None
+	own.signal.set( signal ) if signal else None
 	return Situation( own, None )
 
 
@@ -20,7 +23,22 @@ class Rule35TestCase(unittest.TestCase):
 		self.assertEqual( judge('Rule35', vessel(), FOG), ['COLREG.Rule35.a'] )
 
 	def test_sounding_the_fog_signal_complies(self):
-		self.assertEqual( judge('Rule35', vessel(signal=True), FOG), [] )
+		self.assertEqual( judge('Rule35', vessel(signal=ONE), FOG), [] )
+
+	def test_each_paragraph_needs_its_own_signal(self):
+		stopped	= (0.0, 0.0)
+		self.assertEqual( judge('Rule35', vessel(signal=TWO), FOG), ['COLREG.Rule35.a'] )
+		self.assertEqual( judge('Rule35', vessel(velocity=stopped, signal=TWO), FOG), [] )
+		self.assertEqual( judge('Rule35', vessel(velocity=stopped, signal=ONE), FOG), ['COLREG.Rule35.b'] )
+		self.assertEqual( judge('Rule35', vessel(type=Type.SAILING, signal=THREE), FOG), [] )
+		self.assertEqual( judge('Rule35', vessel(type=Type.SAILING, signal=ONE), FOG), ['COLREG.Rule35.c'] )
+		self.assertEqual( judge('Rule35', vessel(operation=Operation.FISHING, signal=ONE), FOG), ['COLREG.Rule35.c'] )
+
+	def test_a_vessel_towing_or_pushing_sounds_c(self):
+		for operation in (Operation.TOWING, Operation.PUSHING):
+			with self.subTest( operation=operation ):
+				self.assertEqual( judge('Rule35', vessel(operation=operation, signal=ONE), FOG), ['COLREG.Rule35.c'] )
+				self.assertEqual( judge('Rule35', vessel(operation=operation, signal=THREE), FOG), [] )
 
 	def test_good_visibility_needs_no_signal(self):
 		self.assertEqual( judge('Rule35', vessel(), CLEAR), [] )
@@ -36,6 +54,13 @@ class Rule35TestCase(unittest.TestCase):
 
 	def test_an_anchored_vessel_is_not_judged_under_a_to_c(self):
 		self.assertEqual( judge('Rule35', vessel(velocity=(0.0, 0.0), status=Status.ANCHORED), FOG), [] )
+
+	def test_stopped_with_unknown_status_violates_b(self):
+		# Status stays UNKNOWN until a vessel first weighs anchor
+		self.assertEqual( judge('Rule35', vessel(velocity=(0.0, 0.0), status=Status.UNKNOWN), FOG), ['COLREG.Rule35.b'] )
+
+	def test_a_fastened_sailing_vessel_is_not_judged(self):
+		self.assertEqual( judge('Rule35', vessel(velocity=(0.0, 0.0), type=Type.SAILING, status=Status.FASTENED), FOG), [] )
 
 
 	def test_a_live_vessel_is_judged_by_its_type_enum(self):

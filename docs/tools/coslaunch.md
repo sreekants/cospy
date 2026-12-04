@@ -34,6 +34,14 @@ logged just before that line:
 (Kernel) *** OVERRIDE TRAFFIC=ldta replaces the value in the configuration file ***
 ```
 
+At start-up the world logs the map scale, the time scale and the pace (see **PACE** below):
+
+```
+(World) Map scale: 40 x 40 metres per map unit
+(World) Time scale: 1 simulated s per tick (speed-up none, delta_t 0.03 s)
+(World) Pace: 1x authored speeds (testing)
+```
+
 ## OPTIONS
 
 Long options can be written with one dash (`-config`) or two (`--config`),
@@ -77,6 +85,42 @@ and their value can follow as a separate argument or after `=`
   Quote *settings* on the command line. The program exits if a setting is not
   of the form `KEY=value`.
 
+## SCENARIO VARIABLES
+
+These variables in the `[EnvironmentVariables]` section of `cos.ini` select what is simulated. Any of them can
+be overridden with **-environment**.
+
+**COUNTRY**, **LOCATION**
+: The location, as `config/simulation/`*COUNTRY*`/`*LOCATION* and `config/map/`*COUNTRY*`/`*LOCATION*.
+
+**WEATHER**
+: The weather type, a folder under `config/weather/`*COUNTRY*`/`*LOCATION*`/`: `clearsky`, `cloudy`,
+  `foggy`, `heavyrain`, `highsea`, `hurricane`, `lightrain`, `snow` or `wind`.
+
+**TRAFFIC**
+: Comma-separated traffic levels. A vessel is active when one of its `scenario=` tags matches one of them:
+  `ldta`, `mdta`, `hdta` (low, medium, high density), `rdta`, `fleet`. A vessel without tags is always active.
+
+**CASE**
+: Case number, used in `SCENARIO` to tell runs of one scenario apart.
+
+**PACE**
+: Speed factor for vessel traffic. Default `1`. Not set in `cos.ini`; give it with **-environment**.
+  - `1` is **testing**. Vessels sail at their authored speeds, which the scenario data keeps within 3 times each
+    vessel's regular speed (the ship model's `service_speed`).
+  - Above 1 is **modelling**. Trip speeds, `fishing()` speeds, initial velocities and fleet swarm speeds are
+    multiplied by *PACE*. Distances, positions and the clock are unchanged.
+  - Whatever *PACE*, no vessel sails faster than 50 times its regular speed (15 m/s for a vessel without a ship
+    model); faster legs are capped and logged as `(Pace) <vessel>: <n> leg(s) capped`.
+  - Collision avoidance (`collision_avoidance.spmpc`) is switched off when *PACE* is not 1.
+  - *PACE* must be a number in (0, 50]. Given with **-environment**, any other value makes **coslaunch** exit
+    with status 255. Set in `cos.ini` instead, it is checked only when the world loads, which then fails with
+    `Failed to load [cos.subsystem.world.World]: Scales: PACE must lie in (0, 50]`.
+
+**SIMULATION**, **MAP**, **SCENARIO**
+: Derived from the variables above. Override them only to point a location at another folder, as
+  `po/gdansk-coverage` does.
+
 ## ENVIRONMENT
 
 **COS_ROOT**
@@ -106,7 +150,8 @@ The `cos` package (under `src/`) must be importable.
 
 **255**
 : The configuration file, image file or port given on the command line is
-  invalid, or a **-environment** setting is not of the form `KEY=value`.
+  invalid, a **-environment** setting is not of the form `KEY=value`, or its
+  **PACE** is not a number in (0, 50].
 
 ## EXAMPLES
 
@@ -130,6 +175,12 @@ python coslaunch.py -config $COS_ROOT/config/simulation/no/trondheim/cos.ini \
     -environment "TRAFFIC=ldta:WEATHER=clearsky"
 ```
 
+Run a scenario at ten times its testing speed, to watch traffic develop faster in **cviz**(1):
+
+```
+python coslaunch.py -config $COS_ROOT/config/simulation/no/trondheim/cos.ini -environment "PACE=10"
+```
+
 Run a second simulation next to one already on the default ports, then
 attach a visualiser to it:
 
@@ -138,7 +189,7 @@ python coslaunch.py -config /path/to/cos.ini -port 6556 -bridge 6756
 python ../cviz/cviz.py host localhost:6556
 ```
 
-and open the bridge display at `http://localhost:6756/`.
+(add `-v 3d` for the 3D view) and open the bridge display at `http://localhost:6756/`.
 
 ## BUGS
 
@@ -149,4 +200,5 @@ and open the bridge display at `http://localhost:6756/`.
 
 ## SEE ALSO
 
-**cviz**(1), **costopic**(1), **cosservice**(1), **bridge**(7) (`docs/tools/bridge.md`)
+**cviz**(1), **costopic**(1), **cosservice**(1), **bridge**(7) (`docs/tools/bridge.md`); **sim.sh**, which runs a
+cos-data location by name (`cos-data/docs/sim.md`)

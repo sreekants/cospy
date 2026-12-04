@@ -93,7 +93,7 @@ class PathFollowingMotionBehavior(MotionBehavior):
 			z		= float(waypoint[4])
 
 			# Trajectory
-			sog		= scales.length( float(waypoint[5]) )	# Speed over ground
+			sog		= scales.speed( float(waypoint[5]) )	# Speed over ground, at the run's pace
 			cog		= float(waypoint[6])	# Course over ground
 			action	= waypoint[7]			# An action to simulate at waypoint
 

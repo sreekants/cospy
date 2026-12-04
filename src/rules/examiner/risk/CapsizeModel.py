@@ -29,7 +29,8 @@ import os
 import sys
 
 import numpy as np
-import pyagrum as gum
+
+from cos.math.risk.BayesianNetwork import BayesianNetwork
 
 from cos.math.risk.ConditionalProbabilityTable import CPT, apply_all, binary, uniform
 
@@ -101,13 +102,13 @@ TABLES = [
 def build():
 	""" Assembles the capsize network and applies every table
 	"""
-	bn	= gum.BayesNet('Capsize risk (placeholder tables)')
+	bn	= BayesianNetwork( 'Capsize risk (placeholder tables)' )
 
 	for node, (states, label) in NODES.items():
-		bn.add( gum.LabelizedVariable(node, label, states) )
+		bn.add( node, states, label )
 
 	for parent, child in EDGES:
-		bn.addArc( parent, child )
+		bn.add_arc( parent, child )
 
 	problems	= apply_all( bn, TABLES )
 	if problems:
@@ -126,9 +127,9 @@ def main(argv=None):
 	path	= argv[0] if argv else os.path.normpath( default )
 
 	bn		= build()
-	gum.saveBN( bn, path )
+	bn.save( path )
 
-	print( f'nodes {bn.size()}  arcs {bn.sizeArcs()}  parameters {bn.dim()}' )
+	print( f'nodes {bn.size()}  arcs {bn.size_arcs()}  parameters {bn.dim()}' )
 	print( f'wrote {path}' )
 	return 0
 

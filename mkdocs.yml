@@ -16,6 +16,7 @@ nav:
       - Kernel: guide/kernel.md
       - World: guide/world.md
       - Regulation: guide/regulation.md
+      - Collision avoidance (SB-MPC): guide/sbmpc.md
       - Communication: guide/communication.md
       - Sweeps: guide/sweeps.md
       - Synthesis: guide/synthesis.md

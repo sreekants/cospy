@@ -4,12 +4,12 @@
 
 from cos.math.risk.ConditionalProbabilityTable import apply_all, read
 from rules.examiner.risk.ASVCPT import read as read_model
-from rules.examiner.risk.RiskModel import CURRENCY, LossMatrix
+from rules.examiner.risk.RiskModel import CURRENCY, LossMatrix, make_engine
+from cos.math.risk.BayesianNetwork import BayesianNetwork
+from cos.math.risk.Inference import Inference
 from cos.core.kernel.Configuration import Configuration
 
-import xml.etree.ElementTree as ET
 import numpy as np
-import pyagrum as gum
 import os, json, argparse, yaml
 
 
@@ -75,11 +75,11 @@ def build(model):
     """
     network, tables = model
 
-    bn = gum.BayesNet("ASV risk model (Kristensen et al. 2025, Fig. 2)")
+    bn = BayesianNetwork("ASV risk model (Kristensen et al. 2025, Fig. 2)")
     for node in network.nodes:
-        bn.add(gum.LabelizedVariable(node, network.label(node), network.states(node)))
+        bn.add(node, network.states(node), network.label(node))
     for parent, child in network.edges:
-        bn.addArc(parent, child)
+        bn.add_arc(parent, child)
 
     problems = apply_all(bn, tables)
     if problems:
@@ -98,31 +98,13 @@ GENIE_COLOUR = {
 
 
 def write_network(bn, path, network):
-    """Save the network, then add the Fig. 2 node colours that pyAgrum omits.
+    """Save the network with the Fig. 2 node colours.
 
     The colours make the file render like Fig. 2 in GeNIe, and let xdsl2md.py
-    group the generated diagram by the paper's own legend rather than guessing
-    from graph structure.
-
-    The paper's node captions are deliberately NOT written into the GeNIe
-    <name> element, even though that is where a caption belongs. pyAgrum reads
-    <name> back as the VARIABLE name, so a captioned file reloads with every
-    variable renamed - "Failure of communication system" instead of
-    comms_system_failure - which breaks the faculty bindings and HAZARDS.
-    Colours carry no such penalty.
+    group the generated diagram by the paper's own legend. The GeNIe <name>
+    element holds the node id; the paper's captions go in a sidecar.
     """
-    gum.saveBN(bn, path)
-
-    tree = ET.parse(path)
-    for element in tree.getroot().iterfind("./extensions/genie/node"):
-        kind = network.kind(element.get("id"))
-
-        interior = element.find("interior")
-        if interior is None:
-            interior = ET.SubElement(element, "interior")
-        interior.set("color", GENIE_COLOUR[kind])
-
-    tree.write(path, encoding="utf-8", xml_declaration=True)
+    bn.save(path, {node: GENIE_COLOUR[network.kind(node)] for node in bn.names()})
 
     # The captions go in a sidecar instead, which xdsl2md.py picks up by name.
     sidecar = os.path.splitext(path)[0] + ".labels.json"
@@ -169,9 +151,7 @@ def expected_loss(bn, evidence=None, matrix=None):
     """
     matrix = matrix if matrix is not None else load_territory()
 
-    engine = gum.LazyPropagation(bn)
-    engine.setEvidence(evidence or {})
-    engine.makeInference()
+    engine = Inference(bn).infer(evidence)
 
     return sum(matrix.base(engine).values())
 
@@ -191,22 +171,18 @@ def hazard_probability(bn, hazards, evidence=None):
     """
     hazards = tuple(hazards)
 
-    engine = gum.LazyPropagation(bn)
-    engine.addAllTargets()   # a joint target alone would drop the other marginals
-    engine.addJointTarget(set(hazards))
-    engine.setEvidence(evidence or {})
-    engine.makeInference()
+    engine = make_engine(bn, hazards).infer(evidence)
 
-    marginals = {h: float(engine.posterior(h)[{h: "yes"}]) for h in hazards}
-    joint = engine.jointPosterior(set(hazards))
-    none = float(joint[{h: "no" for h in hazards}])
+    marginals = {h: engine.posterior(h)["yes"] for h in hazards}
+    joint = engine.joint(hazards)
+    none = joint[{h: "no" for h in hazards}]
 
     return marginals, sum(marginals.values()), 1.0 - none
 
 
 def report(bn, network, tables):
     kinds = network.by_kind()
-    print(f"nodes {bn.size()}   arcs {bn.sizeArcs()}   free parameters {bn.dim()}")
+    print(f"nodes {bn.size()}   arcs {bn.size_arcs()}   free parameters {bn.dim()}")
     for kind in KINDS:
         print(f"  {kind:<12} {len(kinds.get(kind, [])):>2}")
     roots = sorted(n for n in network.nodes if not list(bn.parents(n)))

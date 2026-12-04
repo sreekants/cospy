@@ -11,9 +11,9 @@ from maritime.model.zone.ZoneRules import ZoneRules
 from maritime.model.zone.ZoneAwareness import ZoneAware
 from maritime.model.rule.ScoredRule import ScoredRule
 from cos.subsystem.data.Partition import AUDIT_FIELDS
+from tests.configuration import CONFIG
 
 ROOT	= os.path.abspath( os.path.join(os.path.dirname(__file__), '..', '..', '..', '..') )
-CONFIG	= os.path.join( ROOT, 'config' )
 SRC		= os.path.join( ROOT, 'src' )
 
 
@@ -325,7 +325,8 @@ class ZoneAwareTestCase(unittest.TestCase):
 
 
 class NightKeyTestCase(unittest.TestCase):
-	def test_two_vessels_in_one_daylight_pass_keep_their_night_record(self):
+	def test_daylight_pass_keeps_night_records(self):
+		# Two vessels in one daylight pass keep their night record
 		NightTimeExaminer	= source_module( 'rules.examiner.navigation.NightTimeExaminer' ).NightTimeExaminer
 
 		ctxt		= Ctxt( [Shape('Turkeli.Strait', 'STRAIT')] )

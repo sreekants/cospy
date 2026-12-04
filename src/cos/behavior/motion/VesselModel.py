@@ -63,6 +63,9 @@ class VesselModel:
 			self.max_speed		= maneuver.get( 'max_speed' )
 
 
+		colav			= config.get( 'colav' )		# Collision avoidance solver settings; the solver applies its defaults
+		self.colav		= None if colav is None else dict( colav )
+
 		self.__load_behavior(config)
 		self.__load_activity(config)
 		self.__load_cargo(config)

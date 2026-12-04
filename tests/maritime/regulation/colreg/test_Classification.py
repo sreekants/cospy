@@ -10,6 +10,7 @@ from maritime.regulation.colreg.Encounter import Encounter
 from maritime.model.resolver.ColregResolver import ColregResolver
 from maritime.model.resolver.TargetResolver import TargetResolver
 from cos.model.rule.Situation import Situation
+from tests.configuration import CONFIG
 
 ROOT	= os.path.abspath( os.path.join(os.path.dirname(__file__), '..', '..', '..', '..') )
 
@@ -67,7 +68,7 @@ class ClassificationTestCase(unittest.TestCase):
 		self.assertEqual( self.kind(Vessel(0, 0, 1, 0), Vessel(1000, 0, 0, 0)), Type.NAR )
 
 	def test_defaults_match_evaluator_yaml(self):
-		loaded	= Thresholds.load( os.path.join(ROOT, 'config', 'evaluator.yaml') )
+		loaded	= Thresholds.load( os.path.join(CONFIG, 'evaluator.yaml') )
 		self.assertEqual( vars(loaded), vars(Thresholds()) )
 
 

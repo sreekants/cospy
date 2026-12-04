@@ -226,7 +226,8 @@ class SnapshotTestCase(unittest.TestCase):
 
 		self.assertEqual( snap.states['boat'].x[0], 1.0 )
 
-	def test_vehicles_read_the_pinned_snapshot_and_live_state_otherwise(self):
+	def test_vehicles_read_pinned_snapshot(self):
+		# Vehicles read the pinned snapshot, and the live state when none is pinned
 		boat	= Boat()
 		boat.actor.x	= np.array( (1.0, 0.0, 0.0) )
 		Snapshot.pin( Snapshot.capture(1, [boat]) )

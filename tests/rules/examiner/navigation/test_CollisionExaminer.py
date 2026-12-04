@@ -41,7 +41,8 @@ class CollisionEpochTestCase(unittest.TestCase):
 	def epochs(self):
 		return [ p for t, m, p in self.ctxt.ipc.posts if m == CollisionExaminer.EPOCH_MESSAGE ]
 
-	def test_an_approach_under_report_dcpa_is_one_epoch_with_its_closest_point(self):
+	def test_close_approach_is_one_epoch(self):
+		# An approach under the report DCPA is one epoch, peaking at its closest point
 		self.approach( [800, 400, 300, 200, 350, 700] )
 		epochs	= self.epochs()
 		self.assertEqual( len(epochs), 1 )

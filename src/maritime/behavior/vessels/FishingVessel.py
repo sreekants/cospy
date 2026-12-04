@@ -89,7 +89,8 @@ class FishingVessel(PlannedVesselBehavior):
                         nways       = int(args[0])
                         # Trip actions are authored in map units; the simulation runs in metres
                         dist        = world.scales.length( float(args[1]) )
-                        sog         = world.scales.length( float(args[2]) )
+                        sog         = world.scales.speed( float(args[2]) )
+                        sog         = min( sog, world.scales.ceiling(getattr(self.vehicle.model, 'service_speed', None)) )
 
                         PlannedVesselBehavior.random_walk( path, dist, self.position, nways, sog )
                         self.plan( path )

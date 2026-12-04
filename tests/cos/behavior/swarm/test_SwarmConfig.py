@@ -9,6 +9,8 @@ from cos.behavior.swarm.Prey import Config as PreyConfig
 from cos.behavior.swarm.Predator import Config as PredatorConfig
 from cos.behavior.motion.FleetBehavior import FleetBehavior
 from cos.behavior.motion.PreyBehavior import PreyBehavior
+from cos.model.environment.Scales import Scales
+from tests.configuration import CONFIG
 
 SWARM	= b'''
 prey:
@@ -19,13 +21,14 @@ predator:
   speed: 14.0
   killDist: 25.0
 '''
-SHIPPED	= '/home/ssreedharan/projects/cos-data/config/vehicle/fleet/swarm.yaml'
+SHIPPED	= os.path.join( CONFIG, 'vehicle', 'fleet', 'swarm.yaml' )
 
 
 def context(data=SWARM):
 	ctxt	= mock.Mock()
 	ctxt.sim.config.resolve.side_effect	= lambda p: p
 	ctxt.sim.fs.read_file_as_bytes.return_value	= data
+	ctxt.sim.world.scales	= Scales()		# Testing pace: authored speeds unchanged
 	return ctxt
 
 

@@ -3124,6 +3124,7 @@ CREATE TABLE fact_risk_assessment
 	increment REAL,
 	survival REAL,
 	cumulative REAL,
+	cumulative_survival REAL,
 	matrix VARCHAR(256),
 	exposure_basis VARCHAR(80),
 	exposure_period REAL,

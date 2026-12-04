@@ -19,25 +19,23 @@ class IndividualRiskTestCase(unittest.TestCase):
 		self.bn, self.engine	= RiskModel.load( NETWORK, RiskModel.HAZARDS )
 
 	def marginal(self):
-		return float( self.engine.posterior('harm_to_humans')[{'harm_to_humans': 'fatality'}] )
+		return self.engine.posterior( 'harm_to_humans' )['fatality']
 
 	def test_is_the_network_marginal(self):
 		for evidence in ({}, {'humans_exposed': 'yes'}, {'humans_exposed': 'no'}):
-			self.engine.setEvidence( evidence )
-			self.engine.makeInference()
+			self.engine.infer( evidence )
 			ir	= RiskModel.individual_risk( self.engine )
 			self.assertEqual( ir, self.marginal() )
 			self.assertTrue( 0.0 <= ir <= 1.0 )
 
 	def test_no_collision_records_zero_not_null(self):
-		self.engine.setEvidence( {'collision': 'no'} )
-		self.engine.makeInference()
+		self.engine.infer( {'collision': 'no'} )
 		self.assertEqual( RiskModel.individual_risk(self.engine), 0.0 )
 
 	def test_exposure_raises_it(self):
-		self.engine.setEvidence( {'humans_exposed': 'yes'} ); self.engine.makeInference()
+		self.engine.infer( {'humans_exposed': 'yes'} )
 		exposed	= RiskModel.individual_risk( self.engine )
-		self.engine.setEvidence( {'humans_exposed': 'no'} ); self.engine.makeInference()
+		self.engine.infer( {'humans_exposed': 'no'} )
 		self.assertGreater( exposed, RiskModel.individual_risk(self.engine) )
 
 
@@ -63,7 +61,7 @@ class RecordTestCase(unittest.TestCase):
 		r		= exam.reports[1]
 
 		engine	= RiskModel.load( NETWORK, RiskModel.HAZARDS )[1]
-		engine.setEvidence( r['evidence'] ); engine.makeInference()
+		engine.infer( r['evidence'] )
 		self.assertAlmostEqual( r['individual_risk'], RiskModel.individual_risk(engine), places=12 )
 
 

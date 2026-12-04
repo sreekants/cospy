@@ -12,6 +12,7 @@ from maritime.behavior.vessels.PlannedVesselBehavior import PlannedVesselBehavio
 from maritime.behavior.vessels.FishingVessel import FishingVessel
 from maritime.behavior.vessels.Ferry import Ferry
 from maritime.model.vessel.Vessel import Status
+from cos.model.vehicle.Intent import Intent
 
 
 class Log:
@@ -35,6 +36,7 @@ class Vehicle:
 	def __init__(self):
 		self.name	= 'Test Ferry'
 		self.status	= Status.UNDERWAY
+		self.intent	= Intent()
 
 	def anchored(self):
 		self.status	= Status.ANCHORED

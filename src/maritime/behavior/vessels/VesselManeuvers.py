@@ -3,11 +3,18 @@
 # Description: Implementation of the VesselManeuvers class
 
 from maritime.model.vessel.Vessel import Vessel, Operation, Status
+from cos.behavior.control.ScenarioBasedModelPredictiveControl import Limits
+from cos.core.kernel.BootLoader import BootLoader
 
-from math import atan2, cos, sin, degrees, radians
+from math import atan2, cos, sin, degrees, radians, hypot
 
 import random
 import numpy as np
+
+COLAV_SOLVER	= 'cos.behavior.control.ScenarioBasedModelPredictiveControl'
+COLAV_MIN_SPEED	= 0.1		# m/s; below this the path asks for no motion to protect
+COLAV_IDLE		= (0.0, 1.0, False)		# (offset, factor, risk): the nominal command
+NOT_UNDERWAY	= ( Status.ANCHORED, Status.MOORED, Status.FASTENED, Status.AGROUND )
 
 class VesselManeuvers:
 	def __init__(self):
@@ -63,6 +70,93 @@ class VesselManeuvers:
 
 		return blended
 
+
+	@staticmethod
+	def colav_solver(b):
+		""" The behaviour's collision avoidance solver, built on first use from the ship model's colav section
+		Arguments
+			b -- Vessel behaviour
+		"""
+		solver	= getattr( b, 'colav', None )
+		if solver is None:
+			settings			= dict( b.vehicle.model.colav or {} )
+			klassname, klass	= BootLoader.load_class( settings.pop('solver', COLAV_SOLVER) )
+			solver				= klass( settings )
+			b.colav				= solver
+			b.colav_cmd			= COLAV_IDLE
+			b.colav_last		= None		# Simulated seconds of the last plan
+		return solver
+
+	@staticmethod
+	def collision_avoidance_spmpc(b, world, t, target_dx):
+		""" Applies the held collision avoidance decision (course offset, speed factor) to the nominal velocity,
+		replanning every colav.replan simulated seconds
+		Arguments
+			b -- Vessel behaviour
+			world -- Reference ot the simulation world
+			t -- Time on the simulation clock
+			target_dx -- Nominal velocity from path following and the earlier ops
+		"""
+		solver	= VesselManeuvers.colav_solver( b )
+		u		= hypot( target_dx[0], target_dx[1] )
+		pace	= getattr( getattr(world, 'scales', None), 'pace', 1.0 )
+		if (pace != 1.0) or (u < COLAV_MIN_SPEED) or (b.vehicle.status in NOT_UNDERWAY):		# Off in modelling runs
+			b.colav_cmd	= COLAV_IDLE
+			return target_dx
+
+		chi		= atan2( target_dx[1], target_dx[0] )
+		now		= b.clock.seconds
+		if (b.colav_last is None) or (now - b.colav_last >= solver.replan):
+			b.colav_last	= now
+			b.colav_cmd		= VesselManeuvers.colav_plan( b, world, solver, chi, u )
+
+		offset, factor, risk	= b.colav_cmd
+		if (offset == 0.0) and (factor == 1.0):
+			return target_dx
+
+		chi		+= offset
+		u		*= factor
+		return np.array( (u*cos(chi), u*sin(chi), target_dx[2]), dtype=float )
+
+	@staticmethod
+	def colav_plan(b, world, solver, chi:float, u:float):
+		""" Plans a collision avoidance decision against the vessels within the solver's range
+		Arguments
+			b -- Vessel behaviour
+			world -- Reference ot the simulation world
+			solver -- Collision avoidance solver
+			chi, u -- Nominal course (radians) and speed (m/s)
+		Returns
+			(offset radians, factor, risk)
+		"""
+		targets	= [ (v.location, v.velocity, v) for d, v in b.map.get_nearest(b.vehicle, solver.range)
+					if (v.location is not None) and (v.velocity is not None) ]
+		if not targets:
+			return COLAV_IDLE
+
+		model	= b.vehicle.model
+		tick	= b.seconds( world )
+		limits	= Limits( radians(model.max_yaw_rate) / tick, model.momentum, tick )
+		plan	= solver.get_optimal_control( (b.x, b.dx), chi, u, targets, limits, b.colav_cmd[:2],
+											   VesselManeuvers.colav_blocked(b, world) )
+		return ( plan.offset, plan.factor, plan.risk )
+
+	@staticmethod
+	def colav_blocked(b, world):
+		""" Callback (x, y) -> True where the vessel's box would be on land or in a no-entry zone; a vessel already
+		inside a no-entry zone is held to land alone, so a route through one does not stop her
+		Arguments
+			b -- Vessel behaviour
+			world -- Reference ot the simulation world
+		"""
+		rect		= b.rect
+		cx, cy		= rect.center
+		noentry		= not b.map.in_noentry( rect )
+
+		def blocked(x, y):
+			moved	= rect.move( x - cx, y - cy )
+			return bool( world.has_collision(moved) ) or (noentry and bool(b.map.in_noentry(moved)))
+		return blocked
 
 	@staticmethod
 	def overtaking_separation(b):

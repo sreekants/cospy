@@ -9,6 +9,7 @@ from cos.core.kernel.Context import Context
 from cos.core.kernel.Configuration import Configuration
 from cos.core.kernel.BootLoader import BootLoader
 from cos.core.utilities.ArgList import ArgList
+from cos.model.environment.Scales import Scales
 
 import yaml
 
@@ -36,7 +37,31 @@ class VesselComposer:
         Vessel.check_draught( ctxt, vessel, filename )
         self.load_manifest( vessel, modelconfig )
         self.build_profile(ctxt, vessel, modelconfig)
-        VesselPipeline.configure( ctxt, vessel.actor.motion, (modelconfig or {}).get('pipeline'), modelfile )
+        VesselPipeline.configure( ctxt, vessel.actor.motion, (modelconfig or {}).get('pipeline'), modelfile, vessel.model )
+        VesselComposer.limit_speed( ctxt, vessel, vessel.actor.motion )
+        return
+
+    @staticmethod
+    def limit_speed(ctxt, vessel:Vessel, b):
+        """ Caps the legs of a vessel's trip at the ceiling of its regular speed (Scales.ceiling)
+        Arguments
+        	ctxt -- Simulation context
+        	vessel -- Vessel with its ship model loaded
+        	b -- Motion behaviour; only one with a trip is changed
+        """
+        path    = getattr( b, 'path', None )
+        if not path:
+            return
+
+        ceiling = Scales.of( ctxt ).ceiling( vessel.model.service_speed )
+        capped  = 0
+        for leg in path:
+            if leg[2][0] > ceiling:
+                leg[2][0]   = ceiling
+                capped      += 1
+
+        if capped and (ctxt.log is not None):
+            ctxt.log.warning( 'Pace', f'{vessel.name}: {capped} leg(s) capped at {ceiling:g} m/s' )
         return
 
     def build_profile(self, ctxt:Context, vessel:Vessel, modelconfig ):

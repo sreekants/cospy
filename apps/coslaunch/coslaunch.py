@@ -115,6 +115,16 @@ def set_environment(text):
 			print( f'[{item}] is not a KEY=value environment setting.')
 			sys.exit(-1)
 		ENVIRONMENT[key]	= value.strip()
+
+	if 'PACE' in ENVIRONMENT:		# Checked here: a bad pace would otherwise leave the server running without a world
+		from cos.model.environment.Scales import PACE_MAX
+		try:
+			pace	= float( ENVIRONMENT['PACE'] )
+		except ValueError:
+			pace	= 0.0
+		if not (0 < pace <= PACE_MAX):
+			print( f'PACE={ENVIRONMENT["PACE"]} must be a number in (0, {PACE_MAX:g}].')
+			sys.exit(-1)
 	return
 
 def normalize_argv(argv):

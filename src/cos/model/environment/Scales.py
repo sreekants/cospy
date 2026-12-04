@@ -8,6 +8,8 @@ import numpy as np
 import os
 
 DEFAULT_DT		= 0.030		# Nominal wall seconds per tick (REQ-032-01)
+PACE_MAX		= 50.0		# Times its regular speed a vessel may sail in a modelling run (PACE > 1)
+REFERENCE_SPEED	= 15.0		# m/s; regular speed of a vessel without a ship model
 
 class Scales:
 	def __init__(self):
@@ -21,6 +23,9 @@ class Scales:
 		# Time factors: seconds_per_tick = speedup x dt; no speed-up means one simulated second per tick
 		self.dt			= DEFAULT_DT
 		self.speedup	= None
+
+		# Speed factor applied to authored speeds: 1 for testing (realistic data), more for modelling
+		self.pace		= 1.0
 
 		# Scaling vectors for environmental forces
 		self.weather	= {
@@ -83,6 +88,12 @@ class Scales:
 			raise ValueError( f'Scales: DeltaT must be positive, not {self.dt}' )
 		if (self.speedup is not None) and (self.speedup <= 0):
 			raise ValueError( f'Scales: SpeedUp must be positive, not {self.speedup}' )
+
+		pace	= (getattr( config, 'env', None ) or {}).get( 'PACE' )
+		if (pace is not None) and str(pace).strip():
+			self.pace	= float( pace )
+		if not (0 < self.pace <= PACE_MAX):
+			raise ValueError( f'Scales: PACE must lie in (0, {PACE_MAX:g}], not {self.pace:g}' )
 		return self.seconds_per_tick
 
 	@property
@@ -127,6 +138,26 @@ class Scales:
 		""" Converts a length or speed without direction from map units to metres
 		"""
 		return value*self.metres
+
+	def speed(self, value):
+		""" Converts an authored speed without direction from map units to metres per second, at the run's pace
+		"""
+		return value*self.metres*self.pace
+
+	def velocity(self, v):
+		""" Converts an authored velocity [dx, dy, dz, ...] from map units to metres per second, at the run's pace
+		"""
+		out		= self.point( v )
+		for n in range( min(2, len(out)) ):
+			out[n]	= out[n]*self.pace
+		return out
+
+	def ceiling(self, regular=None)->float:
+		""" Fastest speed a vessel may sail, m/s: PACE_MAX times its regular speed
+		Arguments
+			regular -- Regular (service) speed, m/s; None for a vessel without a ship model
+		"""
+		return PACE_MAX * (regular or REFERENCE_SPEED)
 
 	def rect(self, x, y, width, height):
 		""" Converts a map rectangle to metres

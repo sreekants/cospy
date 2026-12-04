@@ -14,6 +14,8 @@ Resolver		= source_module( 'maritime.regulation.colreg.Resolver' ).Resolver
 Automata		= source_module( 'cos.model.rule.Automata' ).Automata
 RuleContext		= source_module( 'cos.model.rule.Context' ).Context
 Situation		= source_module( 'cos.model.rule.Situation' ).Situation
+Type			= source_module( 'maritime.model.vessel.Vessel' ).Type
+POWER_DRIVEN, SAILING	= Type.POWER_DRIVEN, Type.SAILING
 
 LEGATA	= os.path.join( CONFIG, 'maritime', 'regulation', 'colreg', 'Rule14.legata' )
 
@@ -27,6 +29,7 @@ class Vessel:
 		self.config		= {'name': name, 'identifier': {'imo': 1}}
 		self.fleet		= None
 		self.boundary	= None
+		self.type		= POWER_DRIVEN
 
 	@property
 	def heading(self):
@@ -136,6 +139,12 @@ class LegataTestCase(unittest.TestCase):
 	def test_not_head_on_is_not_judged(self):
 		os_, ts	= Vessel( 'OS', (0, 0), (5, 0) ), Vessel( 'TS', (0, 60), (-5, 0) )
 		self.assertEqual( self.judge(os_, ts, False), [] )
+
+	def test_a_sailing_vessel_is_not_judged(self):
+		# Rule 14 applies only between two power-driven vessels; Rule 18 covers the rest
+		os_, ts	= Vessel( 'OS', (0, 0), (5, 0) ), Vessel( 'TS', (0, 60), (-5, 0) )
+		ts.type	= SAILING
+		self.assertEqual( self.judge(os_, ts, True), [] )
 
 
 class ObserveTestCase(unittest.TestCase):

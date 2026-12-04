@@ -2,7 +2,7 @@
 # Filename: test_TargetResolver.py
 # Description: Test cases for the own-ship/target-ship terms (COS.026)
 
-import os, unittest
+import datetime, os, unittest
 
 import numpy as np
 
@@ -16,12 +16,13 @@ Binding			= source_module( 'rules.examiner.risk.RiskModel' ).Binding
 
 
 class Vessel:
-	def __init__(self, name, location, velocity, intent=()):
+	def __init__(self, name, location, velocity, intent=(), signal=()):
 		self.id			= name
 		self.name		= name
 		self.location	= np.array( location, dtype=float )
 		self.velocity	= np.array( velocity, dtype=float )
 		self.intent		= list( intent )
+		self.signal		= list( signal )
 		self.config		= {'name': name, 'identifier': {'imo': 1}}
 		self.fleet		= None
 
@@ -72,12 +73,22 @@ def resolver(os_, ts, weather='clearsky'):
 
 
 class GeometryTestCase(unittest.TestCase):
-	def test_reciprocal_offset_100_gives_dcpa_100_and_tcpa_range_over_closing_speed(self):
+	def test_reciprocal_offset_cpa(self):
+		# Reciprocal courses 100 apart: DCPA 100, TCPA = range / closing speed
 		r, _	= resolver( Vessel('OS', (0, 0), (5, 0)), Vessel('TS', (1000, 100), (-5, 0)) )
 		self.assertAlmostEqual( r.DCPA(), 100.0 )
 		self.assertAlmostEqual( r.TCPA(), 1000.0 / 10.0 )
-		self.assertAlmostEqual( r.TimeToEncounter(), r.TCPA() )
 		self.assertAlmostEqual( r.ClosestApproachPoint(), 100.0 )
+
+	def test_time_to_encounter_is_the_range_over_the_closing_speed(self):
+		# Range 1005; closing speed is the relative velocity (10) along the line of sight, 10 x 1000/1005
+		r, _	= resolver( Vessel('OS', (0, 0), (5, 0)), Vessel('TS', (1000, 100), (-5, 0)) )
+		rng		= float( np.hypot(1000, 100) )
+		self.assertAlmostEqual( r.TimeToEncounter(), rng / (10.0 * 1000.0 / rng) )
+
+	def test_no_time_to_encounter_when_not_closing(self):
+		r, _	= resolver( Vessel('OS', (0, 0), (-5, 0)), Vessel('TS', (1000, 100), (5, 0)) )
+		self.assertIsNone( r.TimeToEncounter() )
 
 	def test_opening_pair_has_passed_its_cpa(self):
 		r, _	= resolver( Vessel('OS', (0, 0), (-5, 0)), Vessel('TS', (1000, 100), (5, 0)) )
@@ -106,14 +117,50 @@ class GeometryTestCase(unittest.TestCase):
 			self.assertEqual( r.Direction(), expected )
 
 	def test_detect_reports_the_targets_signals(self):
-		r, _	= resolver( Vessel('OS', (0, 0), (5, 0)), Vessel('TS', (100, 0), (0, 0), ['Sound.Foghorn']) )
+		r, _	= resolver( Vessel('OS', (0, 0), (5, 0)), Vessel('TS', (100, 0), (0, 0), signal=['Sound.Foghorn']) )
 		self.assertEqual( r.Detect(), ['Sound.Foghorn'] )
+
+	def test_detect_ignores_the_targets_intents(self):
+		r, _	= resolver( Vessel('OS', (0, 0), (5, 0)), Vessel('TS', (100, 0), (0, 0), ['Speed.SlowdownForTraffic']) )
+		self.assertEqual( r.Detect(), [] )
 
 	def test_no_target_gives_no_value(self):
 		r, _	= resolver( Vessel('OS', (0, 0), (5, 0)), None )
 		self.assertFalse( r.is_valid() )
 		for term in (r.DCPA, r.TCPA, r.OnCollisionCourse, r.Visible, r.Position, r.Detect):
 			self.assertIsNone( term() )
+
+
+class NightTestCase(unittest.TestCase):
+	def night(self, hour, config='collision.dcpa=100'):
+		r		= TargetResolver()
+		ctxt	= Ctxt()
+		ctxt.sim.localtime	= lambda: datetime.datetime( 2026, 10, 19, hour, 30 )
+		r.init( ctxt, {'config': config} )
+
+		class Rule:
+			situation	= Situation( Vessel('OS', (0, 0), (5, 0)), None )
+		r.reset( ctxt, Rule() )
+		return r.Night()
+
+	def test_night_wraps_midnight_by_default(self):
+		self.assertTrue( self.night(23) )
+		self.assertTrue( self.night(2) )
+		self.assertFalse( self.night(12) )
+
+	def test_the_window_edges(self):
+		self.assertTrue( self.night(20) )
+		self.assertFalse( self.night(6) )
+
+	def test_the_window_is_read_from_the_config(self):
+		self.assertTrue( self.night(18, 'night.from=18 night.to=7') )
+		self.assertTrue( self.night(6, 'night.from=18 night.to=7') )
+
+	def test_legata_yaml_sets_the_zones_yaml_defaults(self):
+		resolver	= Resolver()
+		resolver.init( Ctxt(), '$(CONFIG)/legata.yaml' )
+		target		= resolver.get( 'target' )
+		self.assertEqual( (target.night_from, target.night_to), (20, 6) )
 
 
 class VisibilityTestCase(unittest.TestCase):

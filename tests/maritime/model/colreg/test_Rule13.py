@@ -15,7 +15,8 @@ def overtake(offset):
 
 
 class Rule13TestCase(unittest.TestCase):
-	def test_an_overtaking_encounter_is_queued_once_past_the_closest_approach(self):
+	def test_overtaking_queued_after_cpa(self):
+		# An overtaking encounter is queued once past the closest approach
 		situation	= encounter( Rule13(), *overtake(50.0) )
 		self.assertIsNotNone( situation )
 		self.assertIn( 'Overtaking', situation.maneuvers )

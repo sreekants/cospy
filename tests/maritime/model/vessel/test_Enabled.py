@@ -10,9 +10,10 @@ from cos.core.utilities.ActiveRecord import ActiveRecord
 from cos.behavior.motion.FleetBehavior import FleetBehavior
 from maritime.model.vessel.Builder import Builder
 from maritime.core.situation.VesselFilter import VesselFilter
+from tests.configuration import CONFIG
 
 ROOT	= os.path.abspath( os.path.join(os.path.dirname(__file__), '..', '..', '..', '..') )
-SOURCE	= os.path.join( ROOT, 'config', 'simulation', 'tk', 'turkeli', 'vessel.s3db' )
+SOURCE	= os.path.join( CONFIG, 'simulation', 'tk', 'turkeli', 'vessel.s3db' )
 POWER	= (100000, 'maritime.model.vessel.PowerDrivenVessel')
 
 

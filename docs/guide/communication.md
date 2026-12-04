@@ -34,7 +34,7 @@ See [bridge(7)](../tools/bridge.md).
 | Tool | Does |
 |---|---|
 | `coslaunch` | Starts a simulation from a `cos.ini` |
-| `cviz` | Draws the map, zones, vessels and weather live, from the event stream |
+| `cviz` | Draws the map, zones, vessels and weather live, from the event stream; `-v 3d` shows them as a 3D scene |
 | `costopic` | Lists topics and reads or posts messages on them |
 | `cosservice` | Lists the object tree and describes an object |
 | bridge display | Shows one vessel's conning and traffic in a browser, served by the simulation itself |

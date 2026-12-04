@@ -5,6 +5,7 @@
 from maritime.behavior.vessels.VesselManeuvers import VesselManeuvers
 
 DECELERATE		= 'Manouever.CollisionAvoidance.Decelerate'
+ALTER_COURSE	= 'Manouever.CollisionAvoidance.CourseAlteration'		# Collision avoidance holds a course offset
 SLOWDOWN		= 'Speed.SlowdownForTraffic'				# Declared by VesselManeuvers.stop_for_safety
 TSS_ENTER		= 'TrafficSeparationScheme.Enter'
 TSS_EXIT		= 'TrafficSeparationScheme.Exit'
@@ -37,6 +38,9 @@ class VesselActions:
 			world -- Reference ot the simulation world
 		"""
 		ops		= b.ops or []
+		cmd		= getattr( b, 'colav_cmd', None )
+		if (cmd is not None) and (cmd[1] < 1.0):
+			return True
 		if (VesselManeuvers.overtaking_distance in ops) and (VesselManeuvers.overtaking_separation(b) < 1.0):
 			return True
 		if (VesselManeuvers.crossing_slowdown in ops) and (VesselManeuvers.crossing_separation(b, world) < 1.0):
@@ -62,7 +66,8 @@ class VesselActions:
 
 	@staticmethod
 	def collision_avoidance(b, world, t, dx):
-		""" Declares a deceleration while the behaviour slows the vessel for traffic
+		""" Declares a deceleration while the behaviour slows the vessel for traffic, and a course alteration while
+		collision avoidance holds a course offset
 		Arguments
 			b -- Vessel behaviour
 			world -- Reference ot the simulation world
@@ -70,6 +75,8 @@ class VesselActions:
 			dx -- Velocity the behaviour has set
 		"""
 		VesselActions.declare( b.vehicle, DECELERATE, VesselActions.slowing(b, world) )
+		cmd		= getattr( b, 'colav_cmd', None )
+		VesselActions.declare( b.vehicle, ALTER_COURSE, (cmd is not None) and (cmd[0] != 0.0) )
 		return dx
 
 	@staticmethod

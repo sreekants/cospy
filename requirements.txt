@@ -19,7 +19,6 @@ pipx
 ply
 psutil
 py-trees
-pyagrum
 pydantic
 pydantic-core
 pygame-ce

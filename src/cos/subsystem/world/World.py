@@ -61,6 +61,8 @@ class World(CompositeService):
 		speedup	= 'none' if self.scales.speedup is None else f'{self.scales.speedup:g}x'
 		ctxt.sim.log.info( 'World', f'Time scale: {self.scales.seconds_per_tick:g} simulated s per tick '
 									f'(speed-up {speedup}, delta_t {self.scales.dt:g} s)' )
+		pace	= 'testing' if self.scales.pace == 1.0 else 'modelling'
+		ctxt.sim.log.info( 'World', f'Pace: {self.scales.pace:g}x authored speeds ({pace})' )
 		self.record_run( ctxt )
 		return
 

@@ -35,6 +35,15 @@ class Seabed(Shape):
 		self.nominal_depth	= depth
 
 
+class Land:
+	""" A land shape at a fixed distance from every point """
+	def __init__(self, distance):
+		self.area	= self
+		self.distance	= distance
+	def clearance(self, x, y):
+		return self.distance
+
+
 class Situation:
 	def __init__(self, os_):
 		self.os		= os_
@@ -72,18 +81,52 @@ class LocationTestCase(unittest.TestCase):
 		self.assertIs( Location.shared(Ctxt()), Location.shared(Ctxt()) )
 
 	def test_value_is_taken_from_the_file(self):
-		path	= self.write( 'location:\n  depth:\n    nominal: 12.5\n' )
+		path	= self.write( 'location:\n  sea:\n    depth:\n      nominal: 12.5\n' )
 		self.assertEqual( Location.shared(Ctxt(), path).nominal_depth, 12.5 )
 
 	def test_missing_file_or_value_is_fatal(self):
 		with self.assertRaises( ValueError ):
 			Location.shared( Ctxt(), os.path.join(self.dir, 'absent.yaml') )
-		for text in ('location: {}\n', 'location:\n  depth:\n    nominal: 0\n',
-					 'location:\n  depth:\n    nominal: -10\n', 'location:\n  depth:\n    nominal: true\n',
-					 'location:\n  depth:\n    nominal: deep\n'):
+		for text in ('location: {}\n', 'location:\n  sea:\n    depth:\n      nominal: 0\n',
+					 'location:\n  sea:\n    depth:\n      nominal: -10\n', 'location:\n  sea:\n    depth:\n      nominal: true\n',
+					 'location:\n  sea:\n    depth:\n      nominal: deep\n'):
 			Location._shared.clear()
 			with self.assertRaises( ValueError ):
 				Location.shared( Ctxt(), self.write(text) )
+
+	def test_the_old_layout_names_the_new_key(self):
+		with self.assertRaisesRegex( ValueError, r'location\.depth has moved to location\.sea\.depth' ):
+			Location.shared( Ctxt(), self.write('location:\n  depth:\n    nominal: 4000\n') )
+
+	def test_tss_settings_are_unset_by_default(self):
+		self.assertIsNone( Location.shared(Ctxt()).lane('Turkeli.TSS.Northbound.1.1', 'separation_distance') )
+
+	def test_a_lane_setting_beats_the_scheme_default(self):
+		path		= self.write( 'location:\n  sea:\n    depth:\n      nominal: 4000\n    tss:\n'
+								  '      safe_distance: 100\n      separation_distance: 200\n      lanes:\n'
+								  '        Copenhagen.TSS: { separation_distance: 120 }\n'
+								  '        Copenhagen.TSS.Northbound.4.1: { safe_heading: 270, separation_distance: 150 }\n' )
+		location	= Location.shared( Ctxt(), path )
+		self.assertEqual( location.lane('Copenhagen.TSS.Northbound.4.1', 'separation_distance'), 150.0 )		# Longest entry
+		self.assertEqual( location.lane('Copenhagen.TSS.Northbound.4.1', 'safe_heading'), 270.0 )
+		self.assertEqual( location.lane('Copenhagen.TSS.Southbound.5.1', 'separation_distance'), 120.0 )
+		self.assertEqual( location.lane('Copenhagen.TSS.Southbound.5.1', 'safe_distance'), 100.0 )		# Scheme default
+		self.assertIsNone( location.lane('Copenhagen.TSS.Southbound.5.1', 'safe_heading') )
+		self.assertEqual( location.lane('Elsewhere.TSS.1', 'separation_distance'), 200.0 )
+
+	def test_a_lane_entry_matches_whole_name_parts(self):
+		path		= self.write( 'location:\n  sea:\n    depth:\n      nominal: 4000\n    tss:\n      lanes:\n'
+								  '        A.TSS.Northbound.4.1: { safe_heading: 270 }\n' )
+		self.assertIsNone( Location.shared(Ctxt(), path).lane('A.TSS.Northbound.4.10', 'safe_heading') )
+
+	def test_a_bad_tss_setting_is_fatal(self):
+		for tss in ('    tss:\n      separation_distance: 0\n',
+					'    tss:\n      lanes:\n        A.TSS: { separation_distance: wide }\n',
+					'    tss:\n      lanes:\n        A.TSS: { safe_heading: 360 }\n',
+					'    tss:\n      lanes:\n        A.TSS: { speed_limit: 10 }\n'):
+			Location._shared.clear()
+			with self.assertRaises( ValueError ):
+				Location.shared( Ctxt(), self.write('location:\n  sea:\n    depth:\n      nominal: 4000\n' + tss) )
 
 	def test_fallback_is_counted(self):
 		location	= Location( 4000.0 )
@@ -100,7 +143,7 @@ class LocationTestCase(unittest.TestCase):
 		self.assertEqual( mapped.survey(Vessel(1))[2], 9.0 )
 
 	def test_examiner_can_name_its_location_file(self):
-		path	= self.write( 'location:\n  depth:\n    nominal: 6.0\n' )
+		path	= self.write( 'location:\n  sea:\n    depth:\n      nominal: 6.0\n' )
 		exam	= Grounder( Ctxt([Shape('Canal', 'CANAL')]), {'zones': None, 'territory': None, 'location': path} )
 		self.assertEqual( exam.survey(Vessel(1))[2], 6.0 )
 
@@ -186,18 +229,20 @@ class FallbackFindingTestCase(unittest.TestCase):
 	def tearDown(self):
 		Location._shared.clear()
 
-	def run_examiner(self, klass, shape, types=None):
+	def run_examiner(self, klass, shape, types=None, berthing=False):
 		ctxt	= Ctxt( [shape] )
 		exam	= klass.__new__( klass )
 		exam.id, exam.callbacks	= klass.__name__, {}
 		exam.init_zones( ctxt, {'zones': None, 'territory': None}, requires=['os'] )
 		exam.cache_shapes( ctxt )
 		exam.sea	= [shape]
+		exam.land	= [Land( 20.0 )] if berthing else []
 		if types is not None:
 			exam.rules.types	= types
 
 		vessel	= Vessel( 1 )
 		vessel.draft	= 25.0			# Aground in 5 m of water, afloat in 4 000 m
+		vessel.velocity	= (0.5, 0.0) if berthing else (5.0, 0.0)
 		examine_subjects( exam, ctxt, PracticeRuleContext([vessel]) )
 		return [ row[1][8] for row in ctxt.sim.data.rows if row[0] == 'fact_ro' ]
 
@@ -206,14 +251,14 @@ class FallbackFindingTestCase(unittest.TestCase):
 		self.assertEqual( self.run_examiner(GroundingExaminer, Seabed('Shoal', 'STRAIT', 5.0)), ['grounding.contact'] )
 
 	def test_berthing(self):
-		self.assertEqual( self.run_examiner(BerthingExaminer, Shape('Basin', 'HARBOUR')), [] )
-		self.assertEqual( self.run_examiner(BerthingExaminer, Seabed('Quay', 'HARBOUR', 5.0)), ['berthing.contact'] )
+		self.assertEqual( self.run_examiner(BerthingExaminer, Shape('Basin', 'HARBOUR'), berthing=True), [] )
+		self.assertEqual( self.run_examiner(BerthingExaminer, Seabed('Quay', 'HARBOUR', 5.0), berthing=True), ['berthing.contact'] )
 
 	def test_a_shallow_zone_override_is_still_no_finding(self):
 		# The override sets the depth the risk network sees; a nominal reading is never a finding
 		shallow	= {'STRAIT': {'nominal_depth': 3.0}, 'HARBOUR': {'nominal_depth': 3.0}}
 		self.assertEqual( self.run_examiner(GroundingExaminer, Shape('Open', 'STRAIT'), shallow), [] )
-		self.assertEqual( self.run_examiner(BerthingExaminer, Shape('Basin', 'HARBOUR'), shallow), [] )
+		self.assertEqual( self.run_examiner(BerthingExaminer, Shape('Basin', 'HARBOUR'), shallow, berthing=True), [] )
 
 
 class ProvenanceRowTestCase(unittest.TestCase):

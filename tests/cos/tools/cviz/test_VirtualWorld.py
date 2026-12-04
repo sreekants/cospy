@@ -2,7 +2,7 @@
 # Filename: test_VirtualWorld.py
 # Description: Test cases for the CViz clock
 
-import datetime, unittest
+import datetime, types, unittest
 
 from cos.tools.cviz.VirtualWorld import VirtualWorld
 
@@ -30,6 +30,30 @@ class ClockTestCase(unittest.TestCase):
 		world.sim_time	= None
 		world.on_vessel_move( {"guid": "v1"} )
 		self.assertIsNone( world.sim_time )
+
+
+class Infobox:
+	def __init__(self):
+		self.lines	= []
+	def append_object(self, line, style):
+		self.lines.append( line )
+
+
+class SelectionTestCase(unittest.TestCase):
+	def describe(self, signal):
+		world	= VirtualWorld.__new__( VirtualWorld )
+		world.info		= Infobox()
+		world.metres	= ( 1.0, 1.0 )
+		world.selected	= types.SimpleNamespace( name='Ferry', imo=1, position=(10.0, 20.0), model='Ferry',
+											 trip=None, signal=signal )
+		world.describe_selection()
+		return world.info.lines
+
+	def test_the_infobox_lists_the_signals_of_the_selected_vessel(self):
+		self.assertIn( 'Signals: Light.Sidelight, Light.Sternlight', self.describe(['Light.Sternlight', 'Light.Sidelight']) )
+
+	def test_a_vessel_showing_no_signal_lists_none(self):
+		self.assertFalse( [ line for line in self.describe([]) if line.startswith('Signals') ] )
 
 
 if __name__ == '__main__':

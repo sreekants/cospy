@@ -31,7 +31,13 @@ DEFAULTS	= {
 	'w_u'				: 10.0,
 	'w_change'			: 5.0,
 	'land_check_every'	: 1,		# Prediction steps between navigable-water checks
+	'turn_dynamics'		: True,		# Predict turns and speed changes with the ship's limits; False: instant
+	'overtaking'		: True,		# Rule 13 roles (overtaking, overtaken); False: no COLREG role, collision costs only
+	'head_on'			: True,		# Rule 14 give-way role; False: as above
+	'give_way'			: True,		# Rule 15 give-way role (crossing, target to starboard); False: as above
 }
+
+SWITCHES	= ( 'turn_dynamics', 'overtaking', 'head_on', 'give_way' )
 
 ABAFT		= np.radians(112.5)		# 22.5 degrees abaft the beam (Rule 13(b))
 MIN_SPEED	= 0.1					# m/s; a slower target is a fixed obstacle with no COLREG role
@@ -94,6 +100,14 @@ class ScenarioBasedModelPredictiveControl:
 		self.w_change	= float( p['w_change'] )
 		self.land_every	= max( 1, int(p['land_check_every']) )
 
+		for key in SWITCHES:
+			if not isinstance( p[key], bool ):
+				raise ValueError( f'ScenarioBasedModelPredictiveControl: {key} must be true or false, not {p[key]!r}' )
+		self.turn_dynamics	= p['turn_dynamics']
+		self.overtaking		= p['overtaking']
+		self.head_on		= p['head_on']
+		self.give_way		= p['give_way']
+
 		offsets		= np.radians( np.asarray(p['offsets'], dtype=float) )
 		factors		= np.asarray( p['factors'], dtype=float )
 		if not (np.any(offsets == 0.0) and np.any(factors == 1.0)):
@@ -131,12 +145,14 @@ class ScenarioBasedModelPredictiveControl:
 		closing		= np.dot( np.subtract(target, position), np.subtract(tvelocity, velocity) ) < 0.0
 
 		if abs(alpha) > ABAFT:					# Own ship comes up from abaft the target's beam
-			return OVERTAKING if closing else None
+			return OVERTAKING if (closing and self.overtaking) else None
 		if abs(beta) > ABAFT:					# The target comes up from abaft own ship's beam
-			return OVERTAKEN if closing else None
+			return OVERTAKEN if (closing and self.overtaking) else None
 		if (abs(beta) < self.headon) and (abs(wrap(theading - heading - np.pi)) < self.headon):
-			return GIVE_WAY						# Head-on (Rule 14)
-		return GIVE_WAY if beta >= 0.0 else STAND_ON		# Crossing (Rule 15)
+			return GIVE_WAY if self.head_on else None		# Head-on (Rule 14)
+		if beta >= 0.0:							# Crossing (Rule 15)
+			return GIVE_WAY if self.give_way else None
+		return STAND_ON
 
 	def predict_own(self, position, velocity, chi_nominal:float, u_nominal:float, limits:Limits):
 		""" Own ship's track for every candidate, shape (candidates, steps, 2)
@@ -156,6 +172,8 @@ class ScenarioBasedModelPredictiveControl:
 		u_cmd	= u_nominal * self.factor
 		lag		= limits.momentum ** (self.dt / limits.tick)		# Momentum compounded over one step
 		turn	= limits.yaw_rate * self.dt
+		if not self.turn_dynamics:			# The commanded course and speed hold from the first step
+			lag, turn	= 0.0, np.inf
 
 		track	= np.empty( (k, self.steps, 2) )
 		for n in range( self.steps ):

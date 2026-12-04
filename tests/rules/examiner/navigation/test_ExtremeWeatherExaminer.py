@@ -178,7 +178,8 @@ class CapsizeEpochTestCase(unittest.TestCase):
 	def epochs(self):
 		return [ p for t, m, p in self.ctxt.ipc.posts if m == ExtremeWeatherExaminer.EPOCH_MESSAGE ]
 
-	def test_an_epoch_at_or_above_the_alarm_is_published_with_its_peak(self):
+	def test_alarm_epoch_published_with_peak(self):
+		# An epoch at or above the alarm is published with its peak
 		self.assess( [0.1, 0.3, 0.6, 0.4, 0.1] )
 		epochs	= self.epochs()
 		self.assertEqual( len(epochs), 1 )

@@ -1299,9 +1299,10 @@ RiskAssessment,PAnyHazard,float,Exact joint probability that any hazard occurs,P
 RiskAssessment,PSumHazard,float,Sum of the marginals - an upper bound kept for comparison,Sum of marginals,
 RiskAssessment,IndividualRisk,float,P(harm_to_humans = fatality) - individual risk of Kristensen et al. eq. (4) - not monetised,Individual risk,
 RiskAssessment,Rr,float,Expected loss at this assessment - the sum of its Rr rows,Rr,USD
-RiskAssessment,Increment,float,Survival-weighted amount added to the running total,Increment,USD
+RiskAssessment,Increment,float,Amount added to the running total - Rr times the exposure share - with no survival weighting,Increment,USD
 RiskAssessment,Survival,float,Probability of reaching this point without a hazardous event,Survival,
-RiskAssessment,Cumulative,float,Survival-weighted path risk of the vessel in the run (Appendix F) - not Cr which is the sum of Rr,Path risk,USD
+RiskAssessment,Cumulative,float,Cumulative risk of the vessel in the run - the sum of its increments with no survival weighting,Cumulative risk,USD
+RiskAssessment,CumulativeSurvival,float,Survival-weighted path risk (Appendix F) - each increment times Survival - kept for comparison,Path risk (survival-weighted),USD
 RiskAssessment,Matrix,text,Network expected loss as a MATLAB literal - rows are zones and columns concerns in the order logged at startup,Loss matrix,USD
 RiskAssessment,ExposureBasis,string,How exposure accumulates - rate (per period T) or change,Exposure basis,
 RiskAssessment,ExposurePeriod,double,Reference period T of the network probabilities (rate basis),Exposure period,s

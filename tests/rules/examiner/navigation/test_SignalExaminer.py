@@ -60,5 +60,28 @@ class SignalTupleTestCase(unittest.TestCase):
 		self.assertEqual( SignalExaminer.intent(r), 'Speed.SlowdownForTraffic' )
 		self.assertEqual( SignalExaminer.signal(r), 'Light.Flash.1x' )
 
+class SignalPostTestCase(unittest.TestCase):
+	""" The posted payload names the own and target ship of the situation, not of its classification """
+
+	def post(self, ts, classified):
+		examiner			= SignalExaminer.__new__( SignalExaminer )
+		examiner.survey		= lambda vessel: ([], [], None)
+		examiner.zone_name	= lambda shapes: None
+		examiner.announce	= lambda ctxt, topic, message, payload: None
+		examiner.report_topic, examiner.message	= ['/Faculty/Regulation/Rules'], 'vessel.signal'
+		own					= types.SimpleNamespace( notify=lambda ctxt, message, payload: None )
+		rule_ctxt			= types.SimpleNamespace( situation=types.SimpleNamespace(os=own, ts=ts) )
+		ctxt				= types.SimpleNamespace( sim=types.SimpleNamespace(now=lambda: 0) )
+		return examiner.post( ctxt, rule_ctxt, own, 1, None, classified, 'Light.Sidelight' ), own
+
+	def test_a_signal_without_a_target_is_posted(self):
+		payload, own	= self.post( None, None )
+		self.assertEqual( (payload['vessel'], payload['target'], payload['situation']), (own, None, None) )
+
+	def test_a_classified_encounter_is_posted_with_its_target(self):
+		target			= object()
+		payload, own	= self.post( target, 'HeadOn' )
+		self.assertEqual( (payload['vessel'], payload['target'], payload['situation']), (own, target, 'HeadOn') )
+
 if __name__ == '__main__':
     unittest.main()

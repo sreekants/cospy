@@ -8,9 +8,9 @@ from xml.dom import minidom
 import yaml
 
 from cos.subsystem.data.Partition import AUDIT_FIELDS
+from tests.configuration import CONFIG
 
 ROOT	= os.path.abspath( os.path.join(os.path.dirname(__file__), '..', '..', '..', '..') )
-CONFIG	= os.path.join( ROOT, 'config' )
 SRC		= os.path.join( ROOT, 'src' )
 TERRITORIES	= sorted( glob.glob(os.path.join(CONFIG, 'simulation', '*', '*', 'risk.yaml'))
 					  + glob.glob(os.path.join(ROOT, 'scenarios', 'config', 'simulation', '*', '*', 'risk.yaml')) )
@@ -44,21 +44,13 @@ def weights(**w):
 	return ConcernWeights( {'concerns': CONCERNS, 'weights': w} )
 
 
-class Posterior:
-	def __init__(self, node, probabilities):
-		self.node	= node
-		self.p		= probabilities
-	def __getitem__(self, key):
-		return self.p[ key[self.node] ]
-
-
 class Engine:
 	""" Posteriors for a fake network: every state equally likely """
 	def __init__(self, cost):
 		self.cost	= cost
 	def posterior(self, node):
 		states	= list( self.cost[node] )
-		return Posterior( node, {s: 1.0 / len(states) for s in states} )
+		return { s: 1.0 / len(states) for s in states }
 
 
 class ConcernWeightsTestCase(unittest.TestCase):

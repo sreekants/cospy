@@ -252,8 +252,7 @@ class RiskExaminer(ZoneAware, ConcernExaminer):
 		if evidence is None:
 			return None
 
-		self.engine.setEvidence( evidence )
-		self.engine.makeInference()
+		self.engine.infer( evidence )
 
 		return evidence, hazard_probabilities( self.engine )
 
@@ -276,8 +275,7 @@ class RiskExaminer(ZoneAware, ConcernExaminer):
 		evidence, hazards, target	= worst
 
 		# Rl is read from the engine, so restore the worst encounter's posterior
-		self.engine.setEvidence( evidence )
-		self.engine.makeInference()
+		self.engine.infer( evidence )
 
 		# Rl is indexed by where the vessel is as well as by what may happen to
 		# it, so the spatial zone is resolved before the loss row is taken.
@@ -371,7 +369,7 @@ class RiskExaminer(ZoneAware, ConcernExaminer):
 			node -- Node name
 		"""
 		if node not in self.states:
-			self.states[node]	= set( self.bn.variable(node).labels() )
+			self.states[node]	= set( self.bn.states(node) )
 
 		return self.states[node]
 

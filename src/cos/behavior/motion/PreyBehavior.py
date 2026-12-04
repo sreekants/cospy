@@ -10,6 +10,7 @@ from cos.behavior.swarm.Swarm import Swarm
 from cos.math.geometry.Rectangle import Rectangle
 from cos.math.geometry.Point import Point
 from cos.math.geometry.Vector import Vector
+from cos.model.environment.Scales import Scales
 from maritime.traffic import actor
 
 import yaml
@@ -126,6 +127,14 @@ class PreyBehavior(FleetBehavior):
 			swarm	= yaml.safe_load( ctxt.sim.fs.read_file_as_bytes(ctxt.sim.config.resolve(args['swarm'])) ) or {}
 			preycfg.load( swarm.get('prey') )
 			predcfg.load( swarm.get('predator') )
+
+		# Authored speeds at the run's pace, capped by the fleet's slowest member (Scales.ceiling)
+		scales	= Scales.of( ctxt )
+		regular	= [ getattr( getattr(v[0], 'model', None), 'service_speed', None ) for v in self.vessels ]
+		regular	= [ r for r in regular if isinstance(r, (int, float)) and r > 0 ]
+		ceiling	= scales.ceiling( min(regular) if regular else None )
+		preycfg.speed	= min( preycfg.speed * scales.pace, ceiling )
+		predcfg.speed	= min( predcfg.speed * scales.pace, ceiling )
 
 		preys = []
 		predators = []

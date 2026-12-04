@@ -39,7 +39,7 @@ name, since every class loaded from configuration lives in a file of the same na
 | `lang/{legata,logic,symbol,rebeca}` | 2.7k | Legata: the PLY `Lexer` and `Parser` and the expression nodes; `DecisionTree` and `Decision`; Rebeca actor stubs |
 | `math/*`, `physics/force` | 2.4k | Geometry (`Rectangle`, `Vector`, `CPA`, `Distance`), functional (`PID`, `Polynomial`), `Delaunator`, `CPT` |
 | `cluster/runtime`, `data/{bi,score}` | 1.0k | `ScenarioGenerator`, `TemplateReplicator`; the database merge `Builder`; score types |
-| `ui/{game,gui}`, `tools/cviz` | 2.5k | pygame sprites; the `cviz` viewer (`VirtualWorld`), which watches a simulation over RPC |
+| `ui/{game,gui}`, `tools/cviz` | 3.2k | pygame sprites; the `cviz` viewer (`VirtualWorld`), which watches a simulation over RPC; its 3D view (`VirtualWorld3D`, `HullBuilder`, `ShipClass`), rendered with threepp |
 
 **Key classes.**
 
@@ -102,7 +102,7 @@ classes here load and score them.
 |---|---|---|
 | `colreg/ruleN` | 1.9k | 41 classes, one per COLREG rule, each a `COLREG` subclass paired with `config/maritime/regulation/colreg/RuleN.legata`. Rules 3, 9, 10, 13, 15, 17, 19 and 34 add behaviour; the rest only load their Legata file |
 | `examiner/navigation` | 1.3k | Approach, berthing, collision, day-time, extreme weather, grounding, lane discipline, night-time, overtaking, signal, speed |
-| `examiner/risk` | 1.3k | `RiskExaminer`, a Bayesian network over pyAgrum; `RiskModel` (loss matrix, bindings, voyage track); the ASV and capsize models |
+| `examiner/risk` | 1.3k | `RiskExaminer`, a Bayesian network over `cos.math.risk` (`BayesianNetwork`, `Inference`); `RiskModel` (loss matrix, bindings, voyage track); the ASV and capsize models |
 | `examiner/{environmental,planning,security,inspector}` | 0.3k | Cargo; comfort, economic, plan; customs, zone violation; a test inspector |
 
 **Key classes.**

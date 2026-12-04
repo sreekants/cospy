@@ -4,7 +4,7 @@
 
 import datetime, threading, unittest
 
-from cos.core.time.Clock import Clock
+from cos.core.time.Clock import Clock, hour_of, within_hours
 
 UTC		= datetime.timezone.utc
 PLUS3	= datetime.timezone( datetime.timedelta(hours=3) )
@@ -60,6 +60,29 @@ class ClockTestCase(unittest.TestCase):
 	def test_a_tick_length_must_be_positive(self):
 		with self.assertRaises( ValueError ):
 			Clock( 0.0 )
+
+
+class NightWindowTestCase(unittest.TestCase):
+	def test_a_window_across_midnight_holds_on_both_sides(self):
+		for hour in (20, 23, 0, 5):
+			self.assertTrue( within_hours(hour, 20, 6), hour )
+
+	def test_the_window_ends_at_its_last_hour(self):
+		self.assertFalse( within_hours(6, 20, 6) )
+		self.assertFalse( within_hours(19, 20, 6) )
+
+	def test_a_window_within_a_day(self):
+		self.assertTrue( within_hours(2, 1, 5) )
+		self.assertFalse( within_hours(5, 1, 5) )
+
+	def test_an_empty_window_or_unknown_hour_is_never_night(self):
+		self.assertFalse( within_hours(20, 20, 20) )
+		self.assertFalse( within_hours(None, 20, 6) )
+
+	def test_the_hour_of_a_datetime_or_of_seconds(self):
+		self.assertEqual( hour_of(datetime.datetime(2026, 1, 1, 21, 30)), 21 )
+		self.assertEqual( hour_of(25 * 3600.0), 1 )
+		self.assertIsNone( hour_of(None) )
 
 if __name__ == '__main__':
     unittest.main()

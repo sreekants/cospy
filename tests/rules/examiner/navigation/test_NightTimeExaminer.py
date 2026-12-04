@@ -10,8 +10,9 @@ from maritime.model.vessel.Vessel import Vessel
 from cos.model.vehicle.Signal import Signal, Vocabulary
 
 import os
+from tests.configuration import CONFIG
 
-VOCABULARY	= os.path.join( os.path.dirname(__file__), '..', '..', '..', '..', 'config', 'maritime', 'signals.yaml' )
+VOCABULARY	= os.path.join( CONFIG, 'maritime', 'signals.yaml' )
 
 
 def context(epoch):

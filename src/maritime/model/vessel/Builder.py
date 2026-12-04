@@ -8,7 +8,7 @@ from cos.core.kernel.Context import Context
 from cos.core.kernel.BootLoader import BootLoader
 from cos.core.utilities.ArgList import ArgList
 
-import json, datetime, collections, csv, io, types, uuid, zlib, re, random
+import json, datetime, collections, csv, io, math, types, uuid, zlib, re, random
 from cos.core.utilities.ActiveRecord import ActiveRecord
 from cos.model.environment.Scales import Scales
 
@@ -335,7 +335,10 @@ class Builder(BuilderBaseClass):
 
 		if len(X)>0:
 			X	= [float(x) for x in X.split(',')]
-			X[0:3]	= scales.point( X[0:3] )		# Velocity
+			X[0:3]	= scales.velocity( X[0:3] )		# Velocity, at the run's pace
+			speed	= math.hypot( X[0], X[1] )
+			if speed > scales.ceiling():			# No model known yet: the ceiling of a vessel without one
+				X[0:2]	= [ x * scales.ceiling() / speed for x in X[0:2] ]
 			X[3:6]	= scales.point( X[3:6] )		# Acceleration
 
 		if len(R)>0:

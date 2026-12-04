@@ -16,14 +16,8 @@
 # counts comes out in - normalise a (parent configuration x state) count matrix
 # along axis 1 and it is ready to apply.
 #
-# pyAgrum stores the same numbers differently. cpt(x).names is (x, *parents)
-# with parents in ARC-INSERTION order, but the array is laid out along the
-# REVERSED axes: cpt(x).toarray().shape == tuple(reversed(dims of names)), so
-# the node is the LAST axis and the parents run backwards. Beware of checking
-# this on a palindromic shape such as (3, 2, 3) - it cannot tell the two
-# conventions apart. apply() and read() do the conversion, including the parent
-# permutation, so the declared parent order here is independent of the order
-# arcs were added, and asv_risk_model.py round-trips every table to prove it.
+# BayesianNetwork stores tables in this orientation, so apply() and read() pass
+# them through, reordering rows when the declared parent order differs.
 
 import itertools
 
@@ -70,15 +64,15 @@ class CPT:
 			return [ f'{self.node}: not a node in the network' ]
 
 		declared	= set( self.parents )
-		actual		= { bn.variable(i).name() for i in bn.parents(self.node) }
+		actual		= set( bn.parents(self.node) )
 		if declared != actual:
 			problems.append(
 				f'{self.node}: declared parents {sorted(declared)} '
 				f'!= network parents {sorted(actual)}' )
 			return problems
 
-		rows	= int( np.prod([ bn.variable(p).domainSize() for p in self.parents ]) ) if self.parents else 1
-		cols	= bn.variable( self.node ).domainSize()
+		rows	= bn.configurations( self.node )
+		cols	= bn.cardinality( self.node )
 
 		if self.table.shape != (rows, cols):
 			problems.append( f'{self.node}: table is {self.table.shape}, expected {(rows, cols)}' )
@@ -105,23 +99,7 @@ class CPT:
 		if problems:
 			raise ValueError( '; '.join(problems) )
 
-		cols		= bn.variable( self.node ).domainSize()
-
-		if not self.parents:
-			bn.cpt( self.node ).fillWith( self.table.reshape(cols).tolist() )
-			return
-
-		dims		= [ bn.variable(p).domainSize() for p in self.parents ]
-		rank		= len( self.parents )
-
-		# (rows x states) -> (declared parents..., state)
-		array		= self.table.reshape( *dims, cols )
-
-		# -> pyAgrum's storage order: (last parent, ..., first parent, node)
-		reverse		= list( reversed( list(bn.cpt(self.node).names)[1:] ) )
-		array		= np.transpose( array, [ self.parents.index(p) for p in reverse ] + [rank] )
-
-		bn.cpt( self.node ).fillWith( array.ravel().tolist() )
+		bn.set_table( self.node, self.table, self.parents )
 		return
 
 	def rows(self, bn):
@@ -132,8 +110,7 @@ class CPT:
 		if not self.parents:
 			return [ '(prior)' ]
 
-		states	= [ [ bn.variable(p).label(i) for i in range(bn.variable(p).domainSize()) ]
-					for p in self.parents ]
+		states	= [ bn.states(p) for p in self.parents ]
 		return [ ', '.join(combo) for combo in itertools.product(*states) ]
 
 	def __repr__(self):
@@ -150,22 +127,8 @@ def read(bn, node, parents=None):
 		node -- Node name
 		parents -- Parent order for the rows; defaults to the network's own
 	"""
-	order		= list( bn.cpt(node).names )[1:]
-	parents		= list( parents ) if parents is not None else order
-
-	array		= bn.cpt( node ).toarray()			# (last parent, ..., first parent, node)
-
-	if not parents:
-		return CPT( node, [], array.reshape(1, -1), source='read' )
-
-	reverse		= list( reversed(order) )
-	rank		= len( parents )
-
-	# -> (declared parents..., state)
-	array		= np.transpose( array, [ reverse.index(p) for p in parents ] + [rank] )
-
-	cols		= array.shape[-1]
-	return CPT( node, parents, array.reshape(-1, cols), source='read' )
+	parents		= list( parents ) if parents is not None else bn.parents( node )
+	return CPT( node, parents, bn.table(node, parents), source='read' )
 
 
 # --- builders ---------------------------------------------------------------

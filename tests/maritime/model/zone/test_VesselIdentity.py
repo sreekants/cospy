@@ -3,9 +3,9 @@
 # Description: Test cases for vessel identity in the shipped vessel databases (COS.029)
 
 import glob, os, sqlite3, unittest
+from tests.configuration import CONFIG
 
 ROOT	= os.path.abspath( os.path.join(os.path.dirname(__file__), '..', '..', '..', '..') )
-CONFIG	= os.path.join( ROOT, 'config' )
 
 
 def checksum_valid(imo:str)->bool:

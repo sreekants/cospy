@@ -33,7 +33,7 @@ class BindingsTestCase(unittest.TestCase):
 			for group in risk.values():
 				for b in (group if isinstance(group, list) else []):
 					if b.get('discretize') == 'threshold':
-						self.assertTrue( set(b['states']) <= set(self.bn.variable(b['node']).labels()), (path, b['node']) )
+						self.assertTrue( set(b['states']) <= set(self.bn.states(b['node'])), (path, b['node']) )
 
 
 if __name__ == '__main__':
