@@ -4,6 +4,10 @@ packages:
        module: maritime.conduct.channel.NarrowChannel
        arg: 
 
+     # interest, track and collision are multipliers of hull size: a pair is of interest, tracked
+     # (fact_approach, with the clearance in metres) or in collision (fact_collision, once per contact)
+     # while their length x beam footprints, each scaled by that multiplier, overlap. collision=1 is
+     # the hulls touching.
      - name: Collision
        module: maritime.conduct.collision.Collision
        arg: scale=1:1 interest=100 track=50 collision=1

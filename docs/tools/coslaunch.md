@@ -9,6 +9,7 @@
 ```
 python coslaunch.py [-h | -?] [-c | -config path] [-i | -image file] [-p | -port port]
               [-b | -bridge port] [-e | -environment "KEY=value:..."]
+              [-l | -list [SITES,WEATHER,TRAFFIC]]
 ```
 
 ## DESCRIPTION
@@ -85,6 +86,31 @@ and their value can follow as a separate argument or after `=`
   Quote *settings* on the command line. The program exits if a setting is not
   of the form `KEY=value`.
 
+**-l** [*keys*], **-list** [*keys*]
+: Print the scenario values the `cos.ini` supports, then exit without
+  starting a simulation. *keys* is a comma list of `SITES`, `WEATHER` and
+  `TRAFFIC`, given after a space or `=` (`-list=WEATHER,TRAFFIC`); without
+  it, all three are printed. The values are read from the data the run
+  would load, for the site the `cos.ini` names, after **-environment**:
+
+  - `SITES`: each `config/simulation/<country>/<location>` that also has a
+    map folder, with its number of weather and traffic values; simulation
+    folders without a map are listed as not runnable.
+  - `WEATHER`: each folder at the `$(WEATHER)` position of the databases the
+    enabled modules of `[Environment] Weather` name, kept only if every one
+    of those databases exists.
+  - `TRAFFIC`: the `scenario=` tags of the enabled vessels in the site's
+    vessel database, each with the number of vessels it loads (`count=N`
+    counts N). Vessels with no tag load in every scenario and are counted
+    apart; `enabled=0` vessels are counted as disabled.
+
+  The value set in the `cos.ini` is marked `*`. The last line gives the
+  vessels the current TRAFFIC loads, by the engine's own matching rule. A tag
+  is matched as a substring of the TRAFFIC value, so when one tag is part of
+  another (`imazu1`, `imazu10`) a note says which also loads which. Any
+  problem with the current site, WEATHER or TRAFFIC is printed as a
+  `problem` line.
+
 ## SCENARIO VARIABLES
 
 These variables in the `[EnvironmentVariables]` section of `cos.ini` select what is simulated. Any of them can
@@ -148,6 +174,10 @@ The `cos` package (under `src/`) must be importable.
 : Normal shutdown after CTRL+C, or after help was printed. An unrecognised
   option also prints help and exits with 0.
 
+**1**
+: With **-list**: the current site, WEATHER or TRAFFIC cannot run (see the
+  `problem` lines).
+
 **255**
 : The configuration file, image file or port given on the command line is
   invalid, a **-environment** setting is not of the form `KEY=value`, or its
@@ -179,6 +209,16 @@ Run a scenario at ten times its testing speed, to watch traffic develop faster i
 
 ```
 python coslaunch.py -config $COS_ROOT/config/simulation/no/trondheim/cos.ini -environment "PACE=10"
+```
+
+List what a site supports, and check an override before launching it:
+
+```
+python coslaunch.py -config $COS_ROOT/config/simulation/global/atlantic/cos.ini -list
+python coslaunch.py -config $COS_ROOT/config/simulation/no/trondheim/cos.ini \
+    -environment "WEATHER=foggy:TRAFFIC=hdta" -list && \
+python coslaunch.py -config $COS_ROOT/config/simulation/no/trondheim/cos.ini \
+    -environment "WEATHER=foggy:TRAFFIC=hdta"
 ```
 
 Run a second simulation next to one already on the default ports, then

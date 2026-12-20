@@ -57,6 +57,9 @@ colav:
     d_close : 150
 ```
 
+- `colav.enabled: false` disengages SB-MPC without touching the pipeline: the vessel follows her planned trip and the
+  solver is never built. It defaults to `true`. It applies to every vessel that uses the ship model, so give own ship
+  her own model file when the targets must not avoid.
 - A model that lists the step without a `colav:` section fails to build.
 - An unknown key in `colav:` fails to build.
 - `colav.solver` names the solver class; another class can be swapped in without a code change. The name is a
@@ -70,6 +73,7 @@ colav:
 
 | Key | Default | Meaning |
 |---|---|---|
+| `enabled` | true | `false` disengages the step; anything but `true` or `false` fails to build |
 | `solver` | `cos.behavior.control.ScenarioBasedModelPredictiveControl` | Class loaded by the step |
 | `range` | 2000 m | Targets considered |
 | `horizon` | 120 s | Prediction length |

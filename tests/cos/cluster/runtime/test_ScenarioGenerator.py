@@ -12,13 +12,10 @@ class ScenarioGeneratorTestCase(unittest.TestCase):
 	def setUpClass(self):
 		templatedir	= Configuration.resolve_path('$(COS_ROOT)/templates/cluster/config')
 		self.configdir	= Configuration.resolve_path('$(COS_ROOT)/config')
+		# Each site with the weather and traffic its data supports (Catalogue)
 		self.test 	= ScenarioGenerator( templatedir,
 			'${COS_DIR}/apps/coslaunch/main.py -config $$COS_CONFIG$$',
-			{
-			("COUNTRY","LOCATION"):ScenarioGenerator.sites(self.configdir),
-			"WEATHER":["clearsky","cloudy","foggy","heavyrain","highsea","hurricane","lightrain","snow","wind"],
-			"TRAFFIC":["hdta","mdta","ldta","ctz","rdta","vdta","seasonal"],
-		})
+			ScenarioGenerator.catalogue( os.path.join(templatedir, 'cos.ini') ) )
 
 		return
 		
@@ -97,10 +94,11 @@ class ScenarioGeneratorTestCase(unittest.TestCase):
 	def test_select_country(self):
 		cases	= self.test.permutation( [], list(self.test.scenarios.keys()), [] )
 		tk		= self.test.select( cases, 'tk' )
-		sites	= [ s for s in ScenarioGenerator.sites(self.configdir) if s[0] == 'tk' ]
-		self.assertEqual( len(tk), len(cases) // len(ScenarioGenerator.sites(self.configdir)) * len(sites) )
+		key		= ScenarioGenerator.SITE_SCENARIO
+		self.assertEqual( len(tk), len([ c for c in cases if dict(c[1])[key][0] == 'tk' ]) )
+		self.assertGreater( len(tk), 0 )
 		for case in tk:
-			self.assertEqual( dict(case[1])[("COUNTRY","LOCATION")][0], 'tk' )
+			self.assertEqual( dict(case[1])[key][0], 'tk' )
 		self.assertIs( self.test.select(cases, None), cases )
 		return
 
