@@ -11,6 +11,11 @@ from cos.model.rule.Context import Context as RuleContext
 from maritime.core.situation.Types import Encounter as EncounterType
 from cos.core.utilities.ArgList import ArgList
 from cos.model.situation.EpisodeWatcher import EpisodeWatcher, epoch_of
+from cos.math.geometry.Hull import Hull
+
+# interest, track and collision are multipliers of hull size: a pair is of interest, tracked or in
+# collision while their footprints (length x beam on the heading), each scaled by that multiplier
+# about its own centre, overlap. collision=1 is the hulls touching.
 
 class Collision(MaritimeConductSituation):
 	watcher		= None		# Set up in setup()
@@ -37,14 +42,20 @@ class Collision(MaritimeConductSituation):
 			ctxt -- Simulation context
 			rule_ctxt -- Rule context
 		"""
+		# Footprints of this pass, once per vessel. Scaled footprints can only overlap when the centres
+		# are within interest x the two largest reaches, so that bounds the centre-distance pre-check.
+		self.hulls	= {}
+		reach		= max( [ self.hull(v).reach for v in list(rule_ctxt.subjects) + list(rule_ctxt.vessels) ] or [0.0] )
+		centres		= 2.0 * self.interest * reach
+
 		self.for_each_in_range( ctxt, rule_ctxt,
-				self.interest_range,
+				centres,
 				rule_ctxt.subjects,
 				rule_ctxt.vessels,
 				self.on_monitor_vessel )
 
 		self.for_each_in_range( ctxt, rule_ctxt,
-				self.interest_range,
+				centres,
 				rule_ctxt.subjects,
 				rule_ctxt.bodies,
 				self.on_monitor_obstacle )
@@ -62,15 +73,28 @@ class Collision(MaritimeConductSituation):
 		"""
 		args					= ArgList(config['arg'])
 
-		# Overridable implementation
-		self.interest_range		= args.ToFloat('interest')	# Range of interest
-		self.tracking_range		= args.ToFloat('track')		# Range at visibility (must be greater than collision range)
-		self.collision_range	= args.ToFloat('collision')	# Range at collision
+		# Multipliers of hull size (see the note at the top of this file)
+		self.interest	= args.ToFloat('interest')	# Scale of interest
+		self.track		= args.ToFloat('track')		# Scale at which an approach is tracked (greater than collision)
+		self.collision	= args.ToFloat('collision')	# Scale at collision; 1 is the hulls touching
 
-		# Distance per pair within the tracking range; its peak is the closest approach
-		self.watcher	= EpisodeWatcher( self.tracking_range, self.on_epoch, span=epoch_of(args), below=True )
+		# Touching scale per pair while within the tracking scale; its peak is the closest approach
+		self.watcher	= EpisodeWatcher( self.track, self.on_epoch, span=epoch_of(args), below=True )
+		self.contacts	= set()		# Pairs in contact, so a collision is recorded once per contact
+		self.hulls		= {}
 		self.context	= None
 		return
+
+	def hull(self, vessel)->Hull:
+		""" The footprint of a vessel in this pass
+		Arguments
+			vessel -- Vessel
+		"""
+		key		= id( vessel )
+		h		= self.hulls.get( key )
+		if h is None:
+			h	= self.hulls[key]	= Hull.of( vessel )
+		return h
 
 	def on_monitor_vessel(self, ctxt:Context, rule_ctxt:RuleContext, info, arg ):
 		""" Event handler to evaluate vessel collision
@@ -82,31 +106,40 @@ class Collision(MaritimeConductSituation):
 		"""
 		lhs			= info[0]	# First vessel
 		rhs			= info[1]	# Second vessel
-		distance	= info[2]	# Distance between them
+		distance	= info[2]	# Distance between their centres
 
-
-		if distance > self.interest_range:
+		hl, hr		= self.hull( lhs ), self.hull( rhs )
+		scale		= hl.touch_scale( hr )
+		if scale > self.interest:
 			return
 
+		key			= (lhs.vid, rhs.vid)
 		if self.watcher is not None:
 			self.context	= ctxt
-			self.watcher.observe( (lhs.vid, rhs.vid), distance, ctxt.sim.tickcount(), (lhs, rhs) )
+			self.watcher.observe( key, scale, ctxt.sim.tickcount(), (lhs, rhs, hl, hr) )
 
-		if distance < self.collision_range:
-			ctxt.sim.data.push(f'fact_collision', (lhs.recid, rhs.recid, ctxt.sim.seconds(), round(distance, 4)))
+		# One record per contact, at first touch; the pair must part before another is recorded
+		if scale <= self.collision:
+			if key not in self.contacts:
+				self.contacts.add( key )
+				ctxt.sim.data.push(f'fact_collision', (lhs.recid, rhs.recid, ctxt.sim.seconds(), round(distance, 4)))
+		else:
+			self.contacts.discard( key )
 
 		return
 
 	def on_epoch(self, epoch):
-		""" Regulates and records the closest approach of an epoch within the tracking range
+		""" Regulates and records the closest approach of an epoch within the tracking scale
 		Arguments
-			epoch -- Ended epoch; its peak is the closest distance, its detail the pair
+			epoch -- Ended epoch; its peak is the smallest touching scale, its detail the pair and their
+				footprints at that moment
 		"""
-		ctxt		= self.context
-		lhs, rhs	= epoch.detail
+		ctxt				= self.context
+		lhs, rhs, hl, hr	= epoch.detail
+		clearance			= hl.clearance( hr )		# Metres of open water between the hulls
 
-		self.regulate( ctxt, lhs, "vessel.approach", (EncounterType.CPA, lhs, rhs, epoch.peak) )
-		ctxt.sim.data.push(f'fact_approach', (lhs.recid, rhs.recid, epoch.peak_at * ctxt.sim.clock.step, round(epoch.peak, 4)))
+		self.regulate( ctxt, lhs, "vessel.approach", (EncounterType.CPA, lhs, rhs, clearance) )
+		ctxt.sim.data.push(f'fact_approach', (lhs.recid, rhs.recid, epoch.peak_at * ctxt.sim.clock.step, round(clearance, 4)))
 		return
 
 	def on_term(self, ctxt:Context, runlevel):
