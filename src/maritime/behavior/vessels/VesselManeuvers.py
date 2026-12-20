@@ -97,6 +97,9 @@ class VesselManeuvers:
 			t -- Time on the simulation clock
 			target_dx -- Nominal velocity from path following and the earlier ops
 		"""
+		if not b.vehicle.model.colav_enabled:			# Disengaged by colav.enabled in the ship model
+			return target_dx
+
 		solver	= VesselManeuvers.colav_solver( b )
 		u		= hypot( target_dx[0], target_dx[1] )
 		pace	= getattr( getattr(world, 'scales', None), 'pace', 1.0 )

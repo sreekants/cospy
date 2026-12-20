@@ -66,6 +66,11 @@ class VesselModel:
 		colav			= config.get( 'colav' )		# Collision avoidance solver settings; the solver applies its defaults
 		self.colav		= None if colav is None else dict( colav )
 
+		# colav.enabled engages the avoidance step; false leaves the vessel on her planned trip. It is not a solver setting
+		self.colav_enabled	= (self.colav is not None) and self.colav.pop( 'enabled', True )
+		if not isinstance( self.colav_enabled, bool ):
+			raise ValueError( f'VesselModel: colav.enabled must be true or false, not {self.colav_enabled!r}' )
+
 		self.__load_behavior(config)
 		self.__load_activity(config)
 		self.__load_cargo(config)
