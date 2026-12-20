@@ -284,11 +284,54 @@ class ScenarioGenerator:
 				values[k.upper()]	= ScenarioGenerator.resolve( v, values )
 		return values
 
+	SITE_SCENARIO	= ("COUNTRY","LOCATION","WEATHER","TRAFFIC")
+
+	@staticmethod
+	def catalogue(inifile, weathers=None, traffic=None, country=None, environment=None):
+		""" Scenarios read from the data, for the constructor: each site with only the weather
+		and traffic values it supports (see Catalogue and coslaunch -list)
+		Arguments
+			inifile -- cos.ini whose Folders locate the data, e.g. the template's own
+			weathers -- Weather values to sweep where a site supports them; all when None
+			traffic -- Traffic tags to sweep where a site has them; all when None
+			country -- Optional country code, to read only that country's sites
+			environment -- {KEY: value} overriding the cos.ini's EnvironmentVariables
+		Returns
+			{ ("COUNTRY","LOCATION","WEATHER","TRAFFIC"): [(country, location, weather, tag), ...] }
+		Raises
+			ValueError when a requested value is supported at no site, or nothing can run
+		"""
+		from cos.cluster.runtime.Catalogue import Catalogue
+
+		cat		= Catalogue( inifile, environment )
+		combos	= []
+		seen_w, seen_t	= set(), set()
+		for site in cat.sites():
+			if (country is not None) and (site[0] != country):
+				continue
+			ws		= cat.weathers( site )
+			ts		= list( cat.traffic(site).tags )
+			seen_w.update( ws )
+			seen_t.update( ts )
+			ws		= [ w for w in ws if (weathers is None) or (w in weathers) ]
+			ts		= [ t for t in ts if (traffic is None) or (t in traffic) ]
+			combos.extend( (*site, w, t) for w in ws for t in ts )
+
+		missing	= [ f'WEATHER={w}' for w in (weathers or []) if w not in seen_w ] \
+				+ [ f'TRAFFIC={t}' for t in (traffic or []) if t not in seen_t ]
+		if missing:
+			raise ValueError( f'ScenarioGenerator: supported at no site: {", ".join(missing)}' )
+		if not combos:
+			raise ValueError( f'ScenarioGenerator: no site supports the requested scenarios' )
+		return { ScenarioGenerator.SITE_SCENARIO: combos }
+
 	@staticmethod
 	def sites(configdir):
-		""" Lists the (country, location) pairs that have simulation data
+		""" Lists the (country, location) pairs that have simulation data and a map,
+		the two folders validate() requires
 		Arguments
 			configdir -- Configuration root, containing simulation/<country>/<location>
+				and map/<country>/<location>
 		"""
 		root	= os.path.join( configdir, 'simulation' )
 		pairs	= []
@@ -296,7 +339,8 @@ class ScenarioGenerator:
 			if os.path.isdir( os.path.join(root, country) ) == False:
 				continue
 			for location in sorted( os.listdir(os.path.join(root, country)) ):
-				if os.path.isdir( os.path.join(root, country, location) ):
+				if os.path.isdir( os.path.join(root, country, location) ) and \
+				   os.path.isdir( os.path.join(configdir, 'map', country, location) ):
 					pairs.append( (country, location) )
 		return pairs
 
@@ -330,23 +374,13 @@ class ScenarioGenerator:
 		return cases
 
 if __name__ == "__main__":
-	generator = ScenarioGenerator( 'E:\\users\\ntnu\\cospy\\templates\\cluster\\config',
+	# Each site sweeps the weather and traffic its own data supports (coslaunch -list shows them),
+	# so no case is generated with a traffic tag no vessel carries. Pass weathers=/traffic= to
+	# restrict the sweep, e.g. traffic=['hdta','mdta','ldta'].
+	template	= 'E:\\users\\ntnu\\cospy\\templates\\cluster\\config'
+	generator = ScenarioGenerator( template,
 		'python ${COS_DIR}/apps/coslaunch/main.py -config $$COS_CONFIG$$',
-		{
-		# Paired so that only (country, location) pairs with simulation data are swept
-		("COUNTRY","LOCATION"):ScenarioGenerator.sites('E:\\users\\ntnu\\cospy\\config'),
-		"WEATHER":["clearsky","cloudy","foggy","heavyrain","highsea","hurricane",
-			 "lightrain","snow","wind"],
-		"TRAFFIC":[
-			 "hdta",			# High density
-			 "mdta",			# Medium density
-			 "ldta",			# Low density
-			 "ctz",				# Controlled traffic zone
-			 "rdta",			# Regional traffic ??
-			 "vdta",			# ??
-			 "seasonal"			# Seasonal traffic
-			 ],
-	})
+		ScenarioGenerator.catalogue( os.path.join(template, 'cos.ini') ) )
 
 	# Generating only 10 scenarios, in Turkey
 	generator.generate('output','tasks.conf', 10, country='tk')

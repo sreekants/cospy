@@ -27,8 +27,13 @@ simulation of one combination of conditions, isolated from every other. In the c
 | Aggregation | Copies each run database, renumbers the copy's ids into its own block so they cannot collide, and merges every row into a fresh, empty replica of `maritime.s3db`. `case_id` and `vessel_id` are copied unchanged | `tools/data/cmerge`, using `cos.data.bi.Builder` |
 | Reporting | Analyses the merged facts by dimension: site, weather, traffic, vessel | The OLAP layout in `config/data/` |
 
-**The sweep today.** Sites are read from `config/simulation/`, currently 15. Each is paired with 9 weather
-types and 7 traffic levels, giving 945 combinations. Before writing anything, the generator checks that
+**The sweep today.** `ScenarioGenerator.catalogue()` reads the sites from `config/simulation/` (those
+with a map folder too), and gives each site only the weather and traffic values its own data supports:
+the weather folders whose databases exist and the `scenario=` tags its vessels carry, as
+`coslaunch -list` shows them. No case is generated with a traffic tag no vessel carries. Pass
+`weathers=` or `traffic=` to restrict the sweep; a value no site supports is refused. With the cos-data
+of December 2026 (24 runnable sites, 9 weather types each) the full sweep is 1,287 combinations;
+`traffic=['hdta','mdta','ldta']` restricts it to 648. Before writing anything, the generator checks that
 every combination's simulation folder, map folder and weather databases exist, and refuses to continue
 if one is missing. The
 paper describes a capacity of 10⁵ to 10⁷ scenarios; the size of a sweep is set by the number of levels
@@ -48,6 +53,6 @@ existing output (`-f` replaces it). It prints the rows and tables merged from ea
 it skipped or narrowed. It exits 1 if a source column had no place in the template. The run databases are
 never written. Join the merged rows to their scenario through `case_id` and the generator's `cases.csv`.
 
-**In our example.** *True North* at Türkeli, in fog, at high density, is one of the 945 cases. Its
+**In our example.** *True North* at Türkeli, in fog, at high density, is one of the cases. Its
 neighbours in the sweep are the same ship in clear weather, in a hurricane, or in light traffic. The
 question the sweep answers is how its penalties change across them.
