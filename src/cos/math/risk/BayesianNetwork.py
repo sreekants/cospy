@@ -264,8 +264,7 @@ class BayesianNetwork:
 
 		genie	= root.find( 'extensions/genie' )
 		app		= genie.get( 'app', '' ) if genie is not None else ''
-		if app.startswith( 'aGrUM' ):			# aGrUM writes parents in reverse of GeNIe's order
-			raise ValueError( f'{path}: written by {app}, whose probability order GeNIe misreads; regenerate it' )
+		reverse	= app.startswith( 'aGrUM' )		# aGrUM varies the first parent fastest, GeNIe the last
 
 		nodes	= root.find( 'nodes' )
 		if nodes is None:
@@ -294,10 +293,11 @@ class BayesianNetwork:
 			if values.size != rows * bn.cardinality( node ):
 				raise ValueError( f'{path}: node {node} has {values.size} probabilities, '
 								  f'expected {rows * bn.cardinality(node)}' )
-			pending.append( (node, values.reshape(rows, -1)) )
+			order	= bn.parents( node )[::-1] if reverse else None
+			pending.append( (node, values.reshape(rows, -1), order) )
 
-		for node, table in pending:
-			bn.set_table( node, table, tolerance=FILE_TOLERANCE )
+		for node, table, order in pending:
+			bn.set_table( node, table, parents=order, tolerance=FILE_TOLERANCE )
 
 		return bn
 
